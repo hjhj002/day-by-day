@@ -1,0 +1,142 @@
+use std::time::Duration;
+
+use tauri::{
+    AppHandle, Emitter, Manager,
+    image::Image,
+    menu::{Menu, MenuItem, PredefinedMenuItem},
+    tray::TrayIconBuilder,
+};
+
+use crate::{domain::Task, state::AppState};
+
+const TRAY_ID: &str = "day-by-day-tray";
+
+pub fn start(app: AppHandle) {
+    if let Err(error) = create_tray(&app) {
+        tracing::error!(%error, "failed to create macOS menu bar tray");
+        return;
+    }
+    tauri::async_runtime::spawn(async move {
+        tokio::time::sleep(Duration::from_secs(3)).await;
+        let mut ticker = tokio::time::interval(Duration::from_secs(8));
+        loop {
+            ticker.tick().await;
+            let state = app.state::<AppState>().inner().clone();
+            let Ok(service) = state.service().await else {
+                continue;
+            };
+            if let Ok(tasks) = service.upcoming_tasks(5).await {
+                if let Err(error) = update_tray(&app, &tasks) {
+                    tracing::warn!(%error, "failed to refresh tray menu");
+                }
+            }
+            if let Ok(prompts) = service.claim_due_prompts().await {
+                for prompt in prompts {
+                    let _ = app.emit("task:due", prompt);
+                }
+            }
+        }
+    });
+}
+
+fn create_tray(app: &AppHandle) -> tauri::Result<()> {
+    let menu = Menu::new(app)?;
+    TrayIconBuilder::with_id(TRAY_ID)
+        .icon_templated(tray_icon())
+        .tooltip("Day by Day · 接下来 5 项任务")
+        .menu(&menu)
+        .on_menu_event(|app, event| {
+            let id = event.id().as_ref();
+            if let Some(task_id) = id.strip_prefix("task:") {
+                show_main_window(app);
+                let _ = app.emit("tray:open-task", task_id.to_string());
+            } else if id == "open" {
+                show_main_window(app);
+            } else if id == "quit" {
+                app.exit(0);
+            }
+        })
+        .build(app)?;
+    Ok(())
+}
+
+fn update_tray(app: &AppHandle, tasks: &[Task]) -> tauri::Result<()> {
+    let menu = Menu::new(app)?;
+    let header = MenuItem::with_id(
+        app,
+        "header",
+        if tasks.is_empty() {
+            "今天没有待完成的任务"
+        } else {
+            "最近 5 项任务"
+        },
+        false,
+        None::<&str>,
+    )?;
+    menu.append(&header)?;
+    for task in tasks {
+        let time = match (&task.time, &task.end_time) {
+            (Some(start), Some(end)) => format!("{start}–{end}"),
+            (Some(start), None) => start.clone(),
+            _ => match task.when_kind.as_str() {
+                "today" => "今天".into(),
+                "tomorrow" => "明天".into(),
+                _ => "待安排".into(),
+            },
+        };
+        let short_title: String = task.title.chars().take(28).collect();
+        let label = format!("{time}   {short_title}");
+        let item = MenuItem::with_id(app, format!("task:{}", task.id), label, true, None::<&str>)?;
+        menu.append(&item)?;
+    }
+    menu.append(&PredefinedMenuItem::separator(app)?)?;
+    menu.append(&MenuItem::with_id(
+        app,
+        "open",
+        "打开 Day by Day",
+        true,
+        None::<&str>,
+    )?)?;
+    menu.append(&MenuItem::with_id(
+        app,
+        "quit",
+        "退出 Day by Day",
+        true,
+        None::<&str>,
+    )?)?;
+    if let Some(tray) = app.tray_by_id(TRAY_ID) {
+        tray.set_menu(Some(menu))?;
+    }
+    Ok(())
+}
+
+fn show_main_window(app: &AppHandle) {
+    if let Some(window) = app.get_webview_window("main") {
+        let _ = window.show();
+        let _ = window.unminimize();
+        let _ = window.set_focus();
+    }
+}
+
+fn tray_icon() -> Image<'static> {
+    const SIZE: usize = 28;
+    let mut rgba = vec![0_u8; SIZE * SIZE * 4];
+    for y in 0..SIZE {
+        for x in 0..SIZE {
+            let dx = x as f32 - 14.0;
+            let dy = y as f32 - 14.0;
+            let distance = (dx * dx + dy * dy).sqrt();
+            let ring = (7.0..=10.0).contains(&distance);
+            let check_diagonal = (x >= 8 && x <= 12 && y == 20 - (x - 8))
+                || (x >= 12 && x <= 20 && y == 12 + (20 - x));
+            if ring || check_diagonal {
+                let index = (y * SIZE + x) * 4;
+                rgba[index] = 255;
+                rgba[index + 1] = 255;
+                rgba[index + 2] = 255;
+                rgba[index + 3] = 255;
+            }
+        }
+    }
+    Image::new_owned(rgba, SIZE as u32, SIZE as u32)
+}
