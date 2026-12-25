@@ -1,7 +1,12 @@
 import { ArrowUpRight, Clock3, Link2, Plus } from "lucide-react";
 import { useState } from "react";
 import type { FormEvent, RefObject } from "react";
-import { TIME_OPTIONS, type Priority, type TaskList } from "../domain/todo";
+import {
+  TIME_OPTIONS,
+  type Priority,
+  type TaskList,
+  type TaskResourceInput,
+} from "../domain/todo";
 import { TaskResourceFields } from "./TaskResourceFields";
 
 interface TaskComposerProps {
@@ -17,14 +22,10 @@ interface TaskComposerProps {
   onEndTimeChange: (value: string) => void;
   priority: Priority;
   onPriorityChange: (value: Priority) => void;
-  folderPath: string;
-  onFolderPathChange: (value: string) => void;
+  resources: TaskResourceInput[];
+  onResourcesChange: (resources: TaskResourceInput[]) => void;
   createFolder: boolean;
   onCreateFolderChange: (value: boolean) => void;
-  appTarget: string;
-  onAppTargetChange: (value: string) => void;
-  websiteUrl: string;
-  onWebsiteUrlChange: (value: string) => void;
   onSubmit: (event: FormEvent<HTMLFormElement>) => void;
   onCancel: () => void;
   submitting: boolean;
@@ -44,26 +45,17 @@ export function TaskComposer({
   onEndTimeChange,
   priority,
   onPriorityChange,
-  folderPath,
-  onFolderPathChange,
+  resources,
+  onResourcesChange,
   createFolder,
   onCreateFolderChange,
-  appTarget,
-  onAppTargetChange,
-  websiteUrl,
-  onWebsiteUrlChange,
   onSubmit,
   onCancel,
   submitting,
   inputRef,
 }: TaskComposerProps) {
   const [resourcesOpen, setResourcesOpen] = useState(false);
-  const hasResources = Boolean(
-    folderPath.trim() ||
-      appTarget.trim() ||
-      websiteUrl.trim() ||
-      createFolder,
-  );
+  const hasResources = resources.length > 0 || createFolder;
   return (
     <form className="task-composer" onSubmit={onSubmit}>
       <div className="composer-main">
@@ -183,14 +175,10 @@ export function TaskComposer({
       {resourcesOpen ? (
         <div className="composer-resources">
           <TaskResourceFields
-            folderPath={folderPath}
-            onFolderPathChange={onFolderPathChange}
+            resources={resources}
+            onResourcesChange={onResourcesChange}
             createFolder={createFolder}
             onCreateFolderChange={onCreateFolderChange}
-            appTarget={appTarget}
-            onAppTargetChange={onAppTargetChange}
-            websiteUrl={websiteUrl}
-            onWebsiteUrlChange={onWebsiteUrlChange}
             folderNameHint={title}
             disabled={submitting}
           />

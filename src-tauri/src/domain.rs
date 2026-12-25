@@ -71,6 +71,21 @@ pub struct TaskStep {
 
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
+pub struct TaskResource {
+    pub id: Uuid,
+    pub kind: String,
+    pub target: String,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct TaskResourceInput {
+    pub kind: String,
+    pub target: String,
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
 pub struct Task {
     pub id: Uuid,
     pub title: String,
@@ -82,9 +97,7 @@ pub struct Task {
     pub priority: Priority,
     pub time: Option<String>,
     pub end_time: Option<String>,
-    pub folder_path: Option<String>,
-    pub app_target: Option<String>,
-    pub website_url: Option<String>,
+    pub resources: Vec<TaskResource>,
     pub steps: Vec<TaskStep>,
 }
 
@@ -116,11 +129,7 @@ pub struct CreateTaskRequest {
     pub end_time: Option<String>,
     pub note: Option<String>,
     #[serde(default)]
-    pub folder_path: Option<String>,
-    #[serde(default)]
-    pub app_target: Option<String>,
-    #[serde(default)]
-    pub website_url: Option<String>,
+    pub resources: Vec<TaskResourceInput>,
     #[serde(default)]
     pub create_folder: bool,
 }
@@ -142,11 +151,7 @@ pub struct UpdateTaskRequest {
     pub time: Option<String>,
     pub end_time: Option<String>,
     #[serde(default)]
-    pub folder_path: Option<String>,
-    #[serde(default)]
-    pub app_target: Option<String>,
-    #[serde(default)]
-    pub website_url: Option<String>,
+    pub resources: Vec<TaskResourceInput>,
     #[serde(default)]
     pub create_folder: bool,
 }
@@ -155,7 +160,7 @@ pub struct UpdateTaskRequest {
 #[serde(rename_all = "camelCase")]
 pub struct OpenTaskResourceRequest {
     pub task_id: Uuid,
-    pub kind: String,
+    pub resource_id: Uuid,
 }
 
 #[derive(Debug, Clone, Serialize)]

@@ -13,6 +13,7 @@ export default defineConfig(() => ({
       input: {
         main: "index.html",
         danmaku: "danmaku.html",
+        note: "note.html",
       },
     },
   },

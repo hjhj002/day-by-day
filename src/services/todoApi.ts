@@ -8,7 +8,6 @@ import type {
   StorageUpdateInput,
   StorageUpdateResult,
   TaskNote,
-  TaskResourceKind,
   UpdateTaskInput,
 } from "../domain/todo";
 
@@ -102,14 +101,32 @@ export const todoApi = {
     return request("/applications");
   },
 
-  openTaskResource(taskId: string, kind: TaskResourceKind): Promise<void> {
+  openTaskResource(taskId: string, resourceId: string): Promise<void> {
     if (isTauriRuntime()) {
-      return nativeInvoke("open_task_resource", { input: { taskId, kind } });
+      return nativeInvoke("open_task_resource", {
+        input: { taskId, resourceId },
+      });
     }
     return request(`/tasks/${taskId}/open`, {
       method: "POST",
-      body: JSON.stringify({ kind }),
+      body: JSON.stringify({ resourceId }),
     }).then(() => undefined);
+  },
+
+  openNoteWindow(taskId: string): Promise<void> {
+    if (isTauriRuntime()) {
+      return nativeInvoke("open_note_window", { input: { taskId } });
+    }
+    window.open(`note.html#${taskId}`, "_blank", "noopener");
+    return Promise.resolve();
+  },
+
+  closeNoteWindow(): Promise<void> {
+    if (isTauriRuntime()) {
+      return nativeInvoke("close_note_window");
+    }
+    window.close();
+    return Promise.resolve();
   },
 
   setTaskCompleted(taskId: string, completed: boolean): Promise<BoardState> {

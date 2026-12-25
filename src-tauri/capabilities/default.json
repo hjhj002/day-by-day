@@ -1,8 +1,8 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "default",
-  "description": "Capability for the main window and the fullscreen danmaku overlay",
-  "windows": ["main", "danmaku"],
+  "description": "Capability for the main window, the fullscreen danmaku overlay and the standalone note window",
+  "windows": ["main", "danmaku", "note"],
   "permissions": [
     "core:default",
     "dialog:default",

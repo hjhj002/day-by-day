@@ -1,5 +1,5 @@
 import { AppWindow, FolderOpen, Globe } from "lucide-react";
-import type { Task, TaskResourceKind } from "../domain/todo";
+import type { Task, TaskResource } from "../domain/todo";
 
 export function appDisplayName(target: string) {
   const trimmed = target.replace(/\/+$/, "");
@@ -7,9 +7,22 @@ export function appDisplayName(target: string) {
   return base.replace(/\.app$/i, "") || trimmed;
 }
 
+function resourceDisplayName(resource: TaskResource) {
+  if (resource.kind === "app") return appDisplayName(resource.target);
+  if (resource.kind === "website") {
+    try {
+      return new URL(resource.target).host;
+    } catch {
+      return resource.target;
+    }
+  }
+  const trimmed = resource.target.replace(/\/+$/, "");
+  return trimmed.split("/").pop() || trimmed;
+}
+
 interface TaskResourceButtonsProps {
   task: Task;
-  onOpen: (task: Task, kind: TaskResourceKind) => void;
+  onOpen: (task: Task, resource: TaskResource) => void;
   className?: string;
 }
 
@@ -18,39 +31,36 @@ export function TaskResourceButtons({
   onOpen,
   className,
 }: TaskResourceButtonsProps) {
-  if (!task.folderPath && !task.appTarget && !task.websiteUrl) return null;
+  if (task.resources.length === 0) return null;
   return (
     <div className={`task-resources ${className ?? ""}`} aria-label="关联资源">
-      {task.folderPath ? (
-        <button
-          type="button"
-          title={task.folderPath}
-          onClick={() => onOpen(task, "folder")}
-        >
-          <FolderOpen size={14} aria-hidden="true" />
-          文件夹
-        </button>
-      ) : null}
-      {task.appTarget ? (
-        <button
-          type="button"
-          title={task.appTarget}
-          onClick={() => onOpen(task, "app")}
-        >
-          <AppWindow size={14} aria-hidden="true" />
-          {appDisplayName(task.appTarget)}
-        </button>
-      ) : null}
-      {task.websiteUrl ? (
-        <button
-          type="button"
-          title={task.websiteUrl}
-          onClick={() => onOpen(task, "website")}
-        >
-          <Globe size={14} aria-hidden="true" />
-          网站
-        </button>
-      ) : null}
+      {task.resources.map((resource) => {
+        const icon =
+          resource.kind === "folder" ? (
+            <FolderOpen size={14} aria-hidden="true" />
+          ) : resource.kind === "app" ? (
+            <AppWindow size={14} aria-hidden="true" />
+          ) : (
+            <Globe size={14} aria-hidden="true" />
+          );
+        const label =
+          resource.kind === "folder"
+            ? "文件夹"
+            : resource.kind === "app"
+              ? "软件"
+              : "网站";
+        return (
+          <button
+            key={resource.id}
+            type="button"
+            title={`${label}：${resource.target}`}
+            onClick={() => onOpen(task, resource)}
+          >
+            {icon}
+            {resourceDisplayName(resource)}
+          </button>
+        );
+      })}
     </div>
   );
 }

@@ -98,18 +98,18 @@ export function TaskRow({
                 {stepsDone}/{task.steps.length} 步
               </span>
             ) : null}
-            {task.folderPath || task.appTarget || task.websiteUrl ? (
+            {task.resources.length > 0 ? (
               <span className="task-resource-hint" title="已关联资源">
-                {task.folderPath ? (
+                {task.resources.some((resource) => resource.kind === "folder") ? (
                   <FolderOpen size={13} aria-hidden="true" />
                 ) : null}
-                {task.appTarget ? (
+                {task.resources.some((resource) => resource.kind === "app") ? (
                   <AppWindow size={13} aria-hidden="true" />
                 ) : null}
-                {task.websiteUrl ? (
+                {task.resources.some((resource) => resource.kind === "website") ? (
                   <Globe size={13} aria-hidden="true" />
                 ) : null}
-                资源
+                {task.resources.length} 项资源
               </span>
             ) : null}
             <span className="task-note-hint">

@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
+  DANMAKU_MAX_INTERVAL,
+  DANMAKU_MIN_INTERVAL,
   DANMAKU_PACES,
   DANMAKU_STORAGE_KEY,
   DANMAKU_STYLES,
@@ -15,6 +17,7 @@ const PACE_RANGE: Record<DanmakuPace, [number, number]> = {
   calm: [45000, 90000],
   normal: [20000, 42000],
   lively: [9000, 20000],
+  custom: [1, 1],
 };
 
 const LANE_TOPS = [8, 16, 24, 32, 40, 48];
@@ -43,10 +46,18 @@ function readSettings(): DanmakuSettings {
         ? parsed.style
         : DEFAULT_DANMAKU_SETTINGS.style,
       pace: isPace(parsed.pace) ? parsed.pace : DEFAULT_DANMAKU_SETTINGS.pace,
+      intervalSeconds: clampInterval(parsed.intervalSeconds),
     };
   } catch {
     return DEFAULT_DANMAKU_SETTINGS;
   }
+}
+
+function clampInterval(value: unknown): number {
+  if (typeof value !== "number" || !Number.isFinite(value)) {
+    return DEFAULT_DANMAKU_SETTINGS.intervalSeconds;
+  }
+  return Math.min(DANMAKU_MAX_INTERVAL, Math.max(DANMAKU_MIN_INTERVAL, Math.round(value)));
 }
 
 function writeSettings(settings: DanmakuSettings) {
@@ -187,13 +198,20 @@ export function useDanmaku({
     };
     const schedule = (delay: number) => {
       wait(delay, () => {
-        const [min, max] = PACE_RANGE[settingsRef.current.pace];
+        const pace = settingsRef.current.pace;
+        const [min, max] = PACE_RANGE[pace];
+        const nextDelay =
+          pace === "custom"
+            ? settingsRef.current.intervalSeconds *
+              1000 *
+              (0.85 + Math.random() * 0.3)
+            : min + Math.random() * (max - min);
         if (spawn() && Math.random() < 0.32) {
           wait(1300 + Math.random() * 900, () => {
             spawn();
           });
         }
-        schedule(min + Math.random() * (max - min));
+        schedule(nextDelay);
       });
     };
     schedule(FIRST_DELAY);
@@ -202,7 +220,7 @@ export function useDanmaku({
       pending.forEach((timer) => window.clearTimeout(timer));
       pending.clear();
     };
-  }, [autoSchedule, ready, settings.enabled, settings.pace, spawn]);
+  }, [autoSchedule, ready, settings.enabled, settings.intervalSeconds, settings.pace, spawn]);
 
   const updateSettings = useCallback((next: DanmakuSettings) => {
     setSettings(next);

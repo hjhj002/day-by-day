@@ -1,7 +1,7 @@
 import type {
   Task,
   TaskList,
-  TaskResourceKind,
+  TaskResource,
   TaskStep,
 } from "../domain/todo";
 import { FocusPanel } from "./FocusPanel";
@@ -16,7 +16,7 @@ interface RightRailProps {
   pending: Set<string>;
   onToggleStep: (step: TaskStep) => void;
   onCompleteTask: (task: Task) => void;
-  onOpenResource: (task: Task, kind: TaskResourceKind) => void;
+  onOpenResource: (task: Task, resource: TaskResource) => void;
   onFocusPriority: (task: Task) => void;
 }
 

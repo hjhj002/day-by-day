@@ -1,4 +1,7 @@
-use std::time::Duration;
+use std::{
+    sync::atomic::{AtomicBool, Ordering},
+    time::Duration,
+};
 
 use tauri::{
     AppHandle, Emitter, Manager, WebviewUrl, WebviewWindowBuilder,
@@ -11,6 +14,77 @@ use crate::{domain::Task, state::AppState};
 
 const TRAY_ID: &str = "day-by-day-tray";
 const OVERLAY_WINDOW_LABEL: &str = "danmaku";
+const NOTE_WINDOW_LABEL: &str = "note";
+
+/// Set to true right before the note window is closed programmatically, so the
+/// close-request handler knows the webview already saved its pending content.
+static NOTE_CLOSE_ALLOWED: AtomicBool = AtomicBool::new(false);
+
+/// Returns true when the close request was consumed by the save-then-close flow.
+pub fn intercept_note_close(app: &AppHandle) -> bool {
+    if NOTE_CLOSE_ALLOWED.swap(false, Ordering::SeqCst) {
+        return false;
+    }
+    let _ = app.emit_to(NOTE_WINDOW_LABEL, "note:save-now", ());
+    true
+}
+
+/// Opens (or reuses) the standalone Markdown window for a task.
+pub fn show_note_window(app: &AppHandle, task_id: String) {
+    if let Some(window) = app.get_webview_window(NOTE_WINDOW_LABEL) {
+        let _ = window.show();
+        let _ = window.unminimize();
+        let _ = window.set_focus();
+        let _ = app.emit_to(NOTE_WINDOW_LABEL, "note:open", task_id);
+        return;
+    }
+    let url = WebviewUrl::App(format!("note.html#{task_id}").into());
+    let built = WebviewWindowBuilder::new(app, NOTE_WINDOW_LABEL, url)
+        .title("Day by Day · 任务记录")
+        .inner_size(1080.0, 760.0)
+        .min_inner_size(720.0, 480.0)
+        .center()
+        .build();
+    match built {
+        Ok(window) => {
+            let _ = window.set_focus();
+        }
+        Err(error) => tracing::error!(%error, "failed to create the note window"),
+    }
+}
+
+/// Closes the standalone Markdown window after the webview saved its content.
+pub fn close_note_window(app: &AppHandle) {
+    if let Some(window) = app.get_webview_window(NOTE_WINDOW_LABEL) {
+        NOTE_CLOSE_ALLOWED.store(true, Ordering::SeqCst);
+        let _ = window.close();
+    }
+}
+
+/// Keeps the fullscreen overlay pinned to the primary monitor, so the danmaku
+/// keeps floating above other software after resolution or display changes.
+pub fn sync_overlay_geometry(app: &AppHandle) {
+    let Some(window) = app.get_webview_window(OVERLAY_WINDOW_LABEL) else {
+        return;
+    };
+    let Some(monitor) = app
+        .primary_monitor()
+        .ok()
+        .flatten()
+        .or_else(|| {
+            app.available_monitors()
+                .ok()
+                .and_then(|mut list| list.drain(..).next())
+        })
+    else {
+        return;
+    };
+    let scale = monitor.scale_factor();
+    let position = monitor.position().to_logical::<f64>(scale);
+    let size = monitor.size().to_logical::<f64>(scale);
+    let _ = window.set_size(tauri::LogicalSize::new(size.width, size.height));
+    let _ = window.set_position(tauri::LogicalPosition::new(position.x, position.y));
+}
 
 /// Creates the click-through, always-on-top window that draws danmaku across
 /// the whole primary screen. It stays transparent whenever there is no message.
@@ -70,9 +144,11 @@ pub fn start(app: AppHandle) {
     }
     tauri::async_runtime::spawn(async move {
         tokio::time::sleep(Duration::from_secs(3)).await;
+        sync_overlay_geometry(&app);
         let mut ticker = tokio::time::interval(Duration::from_secs(8));
         loop {
             ticker.tick().await;
+            sync_overlay_geometry(&app);
             let state = app.state::<AppState>().inner().clone();
             let Ok(service) = state.service().await else {
                 continue;

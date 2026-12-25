@@ -24,7 +24,8 @@ import type {
   StatusFilter,
   Task,
   TaskList,
-  TaskResourceKind,
+  TaskResource,
+  TaskResourceInput,
   TaskStep,
   UpdateTaskInput,
   View,
@@ -63,10 +64,10 @@ export function TodoWorkspacePage() {
   const [composerEndTime, setComposerEndTime] = useState("");
   const [composerPriority, setComposerPriority] =
     useState<Priority>("medium");
-  const [composerFolder, setComposerFolder] = useState("");
+  const [composerResources, setComposerResources] = useState<
+    TaskResourceInput[]
+  >([]);
   const [composerCreateFolder, setComposerCreateFolder] = useState(false);
-  const [composerApp, setComposerApp] = useState("");
-  const [composerWebsite, setComposerWebsite] = useState("");
   const [toast, setToast] = useState<ToastState | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<
     { kind: "task"; task: Task } | { kind: "list"; list: TaskList } | null
@@ -380,9 +381,9 @@ export function TodoWorkspacePage() {
         time: composerTime || null,
         endTime: composerTime ? composerEndTime || null : null,
         note: null,
-        folderPath: composerFolder.trim() || null,
-        appTarget: composerApp.trim() || null,
-        websiteUrl: composerWebsite.trim() || null,
+        resources: composerResources.filter((resource) =>
+          resource.target.trim(),
+        ),
         createFolder: composerCreateFolder,
       });
       const created = next.tasks.find(
@@ -395,10 +396,8 @@ export function TodoWorkspacePage() {
       setComposerTime("");
       setComposerEndTime("");
       setComposerPriority("medium");
-      setComposerFolder("");
+      setComposerResources([]);
       setComposerCreateFolder(false);
-      setComposerApp("");
-      setComposerWebsite("");
       setComposerOpen(false);
       showToast("新任务已保存到 PostgreSQL");
     } catch (caught) {
@@ -414,10 +413,8 @@ export function TodoWorkspacePage() {
     setComposerTitle("");
     setComposerTime("");
     setComposerEndTime("");
-    setComposerFolder("");
+    setComposerResources([]);
     setComposerCreateFolder(false);
-    setComposerApp("");
-    setComposerWebsite("");
   };
 
   const focusPriorityTask = (task: Task) => {
@@ -447,6 +444,11 @@ export function TodoWorkspacePage() {
       if (deleteTarget.kind === "task") {
         const task = deleteTarget.task;
         const next = await deleteTask(task.id);
+        if (isTauri) {
+          void emitTo("note", "note:task-deleted", {
+            taskId: task.id,
+          }).catch(() => undefined);
+        }
         if (noteTaskId === task.id) setNoteTaskId(null);
         if (activeTaskId === task.id || activeTaskId === null) {
           const remaining = next.tasks.filter((item) => !item.completed);
@@ -466,6 +468,13 @@ export function TodoWorkspacePage() {
             .filter((task) => task.listId === list.id)
             .map((task) => task.id),
         );
+        if (isTauri) {
+          for (const taskId of deletedTaskIds) {
+            void emitTo("note", "note:task-deleted", { taskId }).catch(
+              () => undefined,
+            );
+          }
+        }
         if (noteTaskId && deletedTaskIds.has(noteTaskId)) setNoteTaskId(null);
         if (activeTaskId && deletedTaskIds.has(activeTaskId)) {
           const remaining = next.tasks.filter((item) => !item.completed);
@@ -536,9 +545,9 @@ export function TodoWorkspacePage() {
 
   const openEditTask = (task: Task) => setEditTaskId(task.id);
 
-  const handleOpenResource = async (task: Task, kind: TaskResourceKind) => {
+  const handleOpenResource = async (task: Task, resource: TaskResource) => {
     try {
-      await todoApi.openTaskResource(task.id, kind);
+      await todoApi.openTaskResource(task.id, resource.id);
     } catch (caught) {
       showToast(
         caught instanceof Error ? caught.message : "无法打开关联资源",
@@ -585,9 +594,7 @@ export function TodoWorkspacePage() {
         time: null,
         endTime: null,
         note: null,
-        folderPath: null,
-        appTarget: null,
-        websiteUrl: null,
+        resources: [],
         createFolder: false,
       });
       showToast("已收进收集箱");
@@ -677,14 +684,10 @@ export function TodoWorkspacePage() {
                   onComposerEndTime={setComposerEndTime}
                   composerPriority={composerPriority}
                   onComposerPriority={setComposerPriority}
-                  composerFolder={composerFolder}
-                  onComposerFolder={setComposerFolder}
+                  composerResources={composerResources}
+                  onComposerResources={setComposerResources}
                   composerCreateFolder={composerCreateFolder}
                   onComposerCreateFolder={setComposerCreateFolder}
-                  composerApp={composerApp}
-                  onComposerApp={setComposerApp}
-                  composerWebsite={composerWebsite}
-                  onComposerWebsite={setComposerWebsite}
                   onSubmitTask={(event) => void handleAddTask(event)}
                   onCancelComposer={cancelComposer}
                   creatingTask={pending.has("create-task")}

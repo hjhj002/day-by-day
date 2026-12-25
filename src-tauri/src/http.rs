@@ -100,9 +100,7 @@ async fn update_task(
                 priority: body.priority,
                 time: body.time,
                 end_time: body.end_time,
-                folder_path: body.folder_path,
-                app_target: body.app_target,
-                website_url: body.website_url,
+                resources: body.resources,
                 create_folder: body.create_folder,
             })
             .await?,
@@ -120,11 +118,7 @@ struct UpdateTaskBody {
     time: Option<String>,
     end_time: Option<String>,
     #[serde(default)]
-    folder_path: Option<String>,
-    #[serde(default)]
-    app_target: Option<String>,
-    #[serde(default)]
-    website_url: Option<String>,
+    resources: Vec<crate::domain::TaskResourceInput>,
     #[serde(default)]
     create_folder: bool,
 }
@@ -139,15 +133,16 @@ async fn open_task_resource(
         .await?
         .open_task_resource(OpenTaskResourceRequest {
             task_id,
-            kind: body.kind,
+            resource_id: body.resource_id,
         })
         .await?;
     Ok(Json(json!({ "ok": true })))
 }
 
 #[derive(Debug, serde::Deserialize)]
+#[serde(rename_all = "camelCase")]
 struct OpenResourceBody {
-    kind: String,
+    resource_id: Uuid,
 }
 
 async fn list_applications() -> Json<Vec<ApplicationInfo>> {

@@ -1,4 +1,4 @@
-use tauri::State;
+use tauri::{AppHandle, State};
 
 use crate::{
     domain::{
@@ -104,6 +104,21 @@ pub async fn get_task_note(
         .get_task_note(input)
         .await
         .map_err(|error| error.to_string())
+}
+
+#[tauri::command]
+pub fn open_note_window(
+    app: AppHandle,
+    input: GetTaskNoteRequest,
+) -> Result<(), String> {
+    crate::desktop::show_note_window(&app, input.task_id.to_string());
+    Ok(())
+}
+
+#[tauri::command]
+pub fn close_note_window(app: AppHandle) -> Result<(), String> {
+    crate::desktop::close_note_window(&app);
+    Ok(())
 }
 
 #[tauri::command]

@@ -2,6 +2,8 @@ import { Check, MessageSquareText, Play, X } from "lucide-react";
 import { useEffect, useState } from "react";
 import type { FormEvent } from "react";
 import {
+  DANMAKU_MAX_INTERVAL,
+  DANMAKU_MIN_INTERVAL,
   DANMAKU_PACES,
   DANMAKU_STYLES,
   type DanmakuSettings,
@@ -142,6 +144,36 @@ export function DanmakuSettingsDialog({
               </button>
             ))}
           </div>
+          {draft.pace === "custom" ? (
+            <label className="danmaku-interval">
+              <span>自定义间隔</span>
+              <div className="danmaku-interval-input">
+                <input
+                  type="number"
+                  min={DANMAKU_MIN_INTERVAL}
+                  max={DANMAKU_MAX_INTERVAL}
+                  step={1}
+                  value={draft.intervalSeconds}
+                  onChange={(event) => {
+                    const raw = Number(event.target.value);
+                    const next = Number.isFinite(raw)
+                      ? Math.min(
+                          DANMAKU_MAX_INTERVAL,
+                          Math.max(DANMAKU_MIN_INTERVAL, Math.round(raw)),
+                        )
+                      : DANMAKU_MIN_INTERVAL;
+                    setDraft({ ...draft, intervalSeconds: next });
+                  }}
+                  aria-label="自定义弹幕间隔秒数"
+                />
+                <span>秒一条</span>
+              </div>
+              <small>
+                范围 {DANMAKU_MIN_INTERVAL}–{DANMAKU_MAX_INTERVAL} 秒，
+                弹幕会在其他软件之上全屏飘过。
+              </small>
+            </label>
+          ) : null}
 
           <footer className="storage-actions danmaku-actions">
             <button

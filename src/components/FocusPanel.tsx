@@ -7,7 +7,7 @@ import {
 import type {
   Task,
   TaskList,
-  TaskResourceKind,
+  TaskResource,
   TaskStep,
 } from "../domain/todo";
 import { TaskResourceButtons } from "./TaskResourceButtons";
@@ -18,7 +18,7 @@ interface FocusPanelProps {
   pending: Set<string>;
   onToggleStep: (step: TaskStep) => void;
   onCompleteTask: (task: Task) => void;
-  onOpenResource: (task: Task, kind: TaskResourceKind) => void;
+  onOpenResource: (task: Task, resource: TaskResource) => void;
 }
 
 export function FocusPanel({

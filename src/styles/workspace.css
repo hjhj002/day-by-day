@@ -4997,6 +4997,10 @@ html.danmaku-window #root {
   .danmaku-style-grid {
     grid-template-columns: 1fr;
   }
+
+  .danmaku-pace {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -5013,4 +5017,432 @@ html.danmaku-window #root {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
   }
+}
+
+/* ── Danmaku custom interval ─────────────────────────────────────────── */
+
+.danmaku-pace {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.danmaku-interval {
+  display: flex;
+  flex-direction: column;
+  margin-top: 10px;
+  padding: 12px 14px;
+  gap: 6px;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+}
+
+.danmaku-interval > span {
+  color: var(--text-soft);
+  font-size: 12.5px;
+  font-weight: 620;
+}
+
+.danmaku-interval-input {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.danmaku-interval-input input {
+  width: 92px;
+  padding: 8px 10px;
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 620;
+  text-align: right;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  outline: 0;
+}
+
+.danmaku-interval-input input:focus-visible {
+  border-color: rgba(124, 231, 174, 0.55);
+  box-shadow: 0 0 0 2px rgba(124, 231, 174, 0.12);
+}
+
+.danmaku-interval-input span {
+  color: var(--text-soft);
+  font-size: 12.5px;
+}
+
+.danmaku-interval > small {
+  color: var(--muted);
+  font-size: 11.5px;
+  line-height: 1.55;
+}
+
+/* ── Multi-select task resources ─────────────────────────────────────── */
+
+.resource-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.resource-empty {
+  margin: 0;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.resource-chip {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  padding: 9px 10px;
+  gap: 9px;
+  background: rgba(255, 255, 255, 0.035);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+
+.resource-chip-icon {
+  display: grid;
+  place-items: center;
+  flex: 0 0 28px;
+  width: 28px;
+  height: 28px;
+  border-radius: 9px;
+}
+
+.resource-kind-folder {
+  color: #f0c66d;
+  background: rgba(240, 198, 109, 0.12);
+}
+
+.resource-kind-app {
+  color: #7fb6e5;
+  background: rgba(127, 182, 229, 0.12);
+}
+
+.resource-kind-website {
+  color: #d4a0e8;
+  background: rgba(212, 160, 232, 0.12);
+}
+
+.resource-chip-copy {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+  gap: 1px;
+}
+
+.resource-chip-copy strong {
+  overflow: hidden;
+  color: var(--text-soft);
+  font-size: 12.5px;
+  font-weight: 620;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.resource-chip-copy small {
+  overflow: hidden;
+  color: var(--muted);
+  font-size: 11px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.resource-chip-kind {
+  flex: 0 0 auto;
+  padding: 2px 8px;
+  color: var(--muted);
+  font-size: 10.5px;
+  background: rgba(255, 255, 255, 0.05);
+  border-radius: 999px;
+}
+
+.resource-chip button {
+  display: grid;
+  place-items: center;
+  flex: 0 0 26px;
+  width: 26px;
+  height: 26px;
+  color: var(--muted);
+  background: transparent;
+  border: 0;
+  border-radius: 8px;
+  transition:
+    color 160ms ease,
+    background-color 160ms ease;
+}
+
+.resource-chip button:hover:not(:disabled) {
+  color: var(--text);
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.resource-add-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.resource-add-row select {
+  flex: 0 0 auto;
+  height: 36px;
+  padding: 0 26px 0 10px;
+  color: var(--text-soft);
+  font-size: 12.5px;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  outline: 0;
+}
+
+.resource-add-row input {
+  flex: 1;
+  min-width: 0;
+  height: 36px;
+  padding: 0 12px;
+  color: var(--text);
+  font-size: 12.5px;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  outline: 0;
+}
+
+.resource-add-row input:focus-visible {
+  border-color: rgba(124, 231, 174, 0.55);
+}
+
+.resource-add-row > button {
+  flex: 0 0 auto;
+  height: 36px;
+  padding: 0 12px;
+  color: var(--text-soft);
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+
+.resource-add-row > button.resource-add {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--accent-ink);
+  background: var(--accent);
+  border-color: transparent;
+}
+
+.resource-add-row > button.resource-add:disabled {
+  opacity: 0.45;
+}
+
+/* ── Note drawer: split view + pop-out ───────────────────────────────── */
+
+.note-body-split {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+}
+
+.note-body-split .note-editor {
+  border-right: 1px solid var(--line);
+}
+
+.note-live-preview {
+  overflow-y: auto;
+  padding: 25px 28px 34px;
+}
+
+.note-popout {
+  display: inline-flex;
+  align-items: center;
+  flex: 0 0 auto;
+  height: 40px;
+  margin-left: auto;
+  padding: 0 14px;
+  gap: 7px;
+  color: var(--text-soft);
+  font-size: 12.5px;
+  font-weight: 620;
+  white-space: nowrap;
+  background: rgba(255, 255, 255, 0.045);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  transition:
+    color 180ms ease,
+    background-color 180ms ease,
+    border-color 180ms ease;
+}
+
+.note-popout:hover:not(:disabled) {
+  color: var(--accent-bright);
+  background: rgba(124, 231, 174, 0.08);
+  border-color: rgba(124, 231, 174, 0.3);
+}
+
+.note-popout:disabled {
+  opacity: 0.55;
+}
+
+/* ── Standalone Markdown window ──────────────────────────────────────── */
+
+.note-window {
+  display: flex;
+  flex-direction: column;
+  width: 100vw;
+  height: 100vh;
+  overflow: hidden;
+  background:
+    radial-gradient(
+      720px 380px at 100% 0%,
+      rgba(124, 231, 174, 0.07),
+      transparent 70%
+    ),
+    var(--canvas);
+}
+
+.note-window-head {
+  display: flex;
+  align-items: center;
+  flex: 0 0 auto;
+  padding: 16px 18px 13px 22px;
+  gap: 16px;
+  border-bottom: 1px solid var(--line);
+}
+
+.note-window-heading {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+  gap: 3px;
+}
+
+.note-window-title {
+  margin: 0;
+  overflow: hidden;
+  font-family: var(--font-display);
+  font-size: 17px;
+  font-weight: 630;
+  line-height: 1.35;
+  letter-spacing: -0.02em;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.note-window-actions {
+  display: inline-flex;
+  align-items: center;
+  flex: 0 0 auto;
+  gap: 8px;
+}
+
+.note-window-close {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  color: var(--muted);
+  background: rgba(255, 255, 255, 0.045);
+  border: 0;
+  border-radius: 11px;
+  transition:
+    color 180ms ease,
+    background-color 180ms ease,
+    transform 180ms var(--ease);
+}
+
+.note-window-close:hover {
+  color: var(--text);
+  background: rgba(255, 255, 255, 0.075);
+  transform: rotate(3deg);
+}
+
+.note-window-body {
+  display: grid;
+  flex: 1;
+  min-height: 0;
+  background: rgba(4, 13, 9, 0.24);
+}
+
+.note-window-body-split {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+}
+
+.note-window-editor {
+  height: auto;
+}
+
+.note-window-body-split .note-window-editor {
+  border-right: 1px solid var(--line);
+}
+
+.note-window-preview {
+  overflow-y: auto;
+  padding: 26px 30px 40px;
+}
+
+.note-window-missing {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  flex: 1;
+  min-height: 0;
+  padding: 40px 24px;
+  gap: 8px;
+  color: var(--muted);
+  text-align: center;
+}
+
+.note-window-missing h2 {
+  margin: 8px 0 0;
+  color: var(--text-soft);
+  font-family: var(--font-display);
+  font-size: 18px;
+  font-weight: 620;
+}
+
+.note-window-missing p {
+  max-width: 420px;
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.7;
+}
+
+.note-window-foot {
+  display: flex;
+  align-items: center;
+  flex: 0 0 auto;
+  min-height: 42px;
+  padding: 9px 18px 9px 22px;
+  gap: 12px;
+  color: var(--muted);
+  font-size: 12px;
+  border-top: 1px solid var(--line);
+}
+
+.note-window-foot .note-path {
+  flex: 1;
+  min-width: 0;
+}
+
+.note-window-hint {
+  flex: 0 0 auto;
+}
+
+.note-window-foot > button {
+  flex: 0 0 auto;
+  padding: 5px 10px;
+  color: var(--text-soft);
+  font-size: 12px;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid var(--line);
+  border-radius: 9px;
 }

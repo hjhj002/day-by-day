@@ -54,22 +54,9 @@ impl TodoService {
         }
         let (time, end_time) =
             parse_schedule_times(request.time.as_deref(), request.end_time.as_deref())?;
-        let (folder_path, app_target, website_url) = prepare_task_resources(
-            request.folder_path.as_deref(),
-            request.app_target.as_deref(),
-            request.website_url.as_deref(),
-            request.create_folder,
-        )
-        .await?;
+        let resources = prepare_task_resources(&request.resources, request.create_folder).await?;
         self.repository
-            .insert_task(
-                &request,
-                time,
-                end_time,
-                folder_path.as_deref(),
-                app_target.as_deref(),
-                website_url.as_deref(),
-            )
+            .insert_task(&request, time, end_time, &resources)
             .await?;
         self.repository.load_board().await
     }
@@ -89,13 +76,7 @@ impl TodoService {
             .ok_or_else(|| AppError::Validation("所选清单不存在".into()))?;
         let (time, end_time) =
             parse_schedule_times(request.time.as_deref(), request.end_time.as_deref())?;
-        let (folder_path, app_target, website_url) = prepare_task_resources(
-            request.folder_path.as_deref(),
-            request.app_target.as_deref(),
-            request.website_url.as_deref(),
-            request.create_folder,
-        )
-        .await?;
+        let resources = prepare_task_resources(&request.resources, request.create_folder).await?;
         let current = self
             .repository
             .task_note_location(request.task_id)
@@ -141,14 +122,7 @@ impl TodoService {
 
         if let Err(error) = self
             .repository
-            .update_task(
-                &request,
-                time,
-                end_time,
-                folder_path.as_deref(),
-                app_target.as_deref(),
-                website_url.as_deref(),
-            )
+            .update_task(&request, time, end_time, &resources)
             .await
         {
             if renamed_folder {
@@ -171,18 +145,14 @@ impl TodoService {
         &self,
         request: OpenTaskResourceRequest,
     ) -> Result<(), AppError> {
-        let resources = self
-            .repository
-            .task_resources(request.task_id)
-            .await?
-            .ok_or_else(|| AppError::NotFound("没有找到这条任务".into()))?;
-        match request.kind.as_str() {
+        let resources = self.repository.task_resources(request.task_id).await?;
+        let resource = resources
+            .iter()
+            .find(|item| item.id == request.resource_id)
+            .ok_or_else(|| AppError::NotFound("这条任务没有这个关联资源".into()))?;
+        match resource.kind.as_str() {
             "folder" => {
-                let path = resources
-                    .folder_path
-                    .filter(|value| !value.trim().is_empty())
-                    .ok_or_else(|| AppError::Validation("这条任务还没有关联文件夹".into()))?;
-                let path = expand_home_path(path.trim())?;
+                let path = expand_home_path(resource.target.trim())?;
                 if !tokio::fs::try_exists(&path)
                     .await
                     .map_err(|error| AppError::Storage(error.to_string()))?
@@ -195,22 +165,12 @@ impl TodoService {
                 open_resource_target("folder", &path.to_string_lossy())
             }
             "app" => {
-                let target = resources
-                    .app_target
-                    .filter(|value| !value.trim().is_empty())
-                    .ok_or_else(|| AppError::Validation("这条任务还没有关联软件".into()))?;
-                let target = expand_home_path(target.trim())?
+                let target = expand_home_path(resource.target.trim())?
                     .to_string_lossy()
                     .into_owned();
                 open_resource_target("app", &target)
             }
-            "website" => {
-                let url = resources
-                    .website_url
-                    .filter(|value| !value.trim().is_empty())
-                    .ok_or_else(|| AppError::Validation("这条任务还没有关联网站".into()))?;
-                open_resource_target("website", url.trim())
-            }
+            "website" => open_resource_target("website", resource.target.trim()),
             _ => Err(AppError::Validation("不支持的关联资源类型".into())),
         }
     }
@@ -650,91 +610,89 @@ fn expand_home_path(value: &str) -> Result<PathBuf, AppError> {
 }
 
 async fn prepare_task_resources(
-    folder_path: Option<&str>,
-    app_target: Option<&str>,
-    website_url: Option<&str>,
+    inputs: &[crate::domain::TaskResourceInput],
     create_folder: bool,
-) -> Result<(Option<String>, Option<String>, Option<String>), AppError> {
-    let folder_path = match folder_path.map(str::trim) {
-        Some(value) if !value.is_empty() => {
-            let path = expand_home_path(value)?;
-            if !path.is_absolute() {
-                return Err(AppError::Validation(
-                    "关联文件夹请填写绝对路径，或使用 ~/ 开头的主目录路径".into(),
-                ));
-            }
-            let exists = tokio::fs::try_exists(&path)
-                .await
-                .map_err(|error| AppError::Storage(error.to_string()))?;
-            if exists {
-                let metadata = tokio::fs::metadata(&path)
-                    .await
-                    .map_err(|error| AppError::Storage(error.to_string()))?;
-                if !metadata.is_dir() {
-                    return Err(AppError::Validation("关联的路径不是文件夹".into()));
+) -> Result<Vec<(String, String)>, AppError> {
+    let mut prepared = Vec::with_capacity(inputs.len());
+    let mut has_folder = false;
+    for input in inputs {
+        let target = input.target.trim();
+        if target.is_empty() {
+            continue;
+        }
+        let normalized = match input.kind.as_str() {
+            "folder" => {
+                has_folder = true;
+                let path = expand_home_path(target)?;
+                if !path.is_absolute() {
+                    return Err(AppError::Validation(
+                        "关联文件夹请填写绝对路径，或使用 ~/ 开头的主目录路径".into(),
+                    ));
                 }
-            } else if create_folder {
-                tokio::fs::create_dir_all(&path)
+                let exists = tokio::fs::try_exists(&path)
                     .await
                     .map_err(|error| AppError::Storage(error.to_string()))?;
-            } else {
-                return Err(AppError::Validation(format!(
-                    "关联的文件夹不存在：{}（勾选「创建新文件夹」可自动创建）",
-                    path.to_string_lossy()
-                )));
+                if exists {
+                    let metadata = tokio::fs::metadata(&path)
+                        .await
+                        .map_err(|error| AppError::Storage(error.to_string()))?;
+                    if !metadata.is_dir() {
+                        return Err(AppError::Validation("关联的路径不是文件夹".into()));
+                    }
+                } else if create_folder {
+                    tokio::fs::create_dir_all(&path)
+                        .await
+                        .map_err(|error| AppError::Storage(error.to_string()))?;
+                } else {
+                    return Err(AppError::Validation(format!(
+                        "关联的文件夹不存在：{}（勾选「创建新文件夹」可自动创建）",
+                        path.to_string_lossy()
+                    )));
+                }
+                path.to_string_lossy().into_owned()
             }
-            Some(path.to_string_lossy().into_owned())
-        }
-        _ if create_folder => {
-            return Err(AppError::Validation(
-                "勾选「创建新文件夹」后，请填写要创建的文件夹路径".into(),
-            ));
-        }
-        _ => None,
-    };
-
-    let app_target = match app_target.map(str::trim) {
-        Some(value) if !value.is_empty() => {
-            if value.chars().count() > 256 {
-                return Err(AppError::Validation("关联软件名称过长".into()));
+            "app" => {
+                if target.chars().count() > 256 {
+                    return Err(AppError::Validation("关联软件名称过长".into()));
+                }
+                if target.starts_with("~/") || target == "~" {
+                    expand_home_path(target)?.to_string_lossy().into_owned()
+                } else {
+                    target.to_string()
+                }
             }
-            let expanded = if value.starts_with("~/") || value == "~" {
-                expand_home_path(value)?.to_string_lossy().into_owned()
-            } else {
-                value.to_string()
-            };
-            Some(expanded)
-        }
-        _ => None,
-    };
-
-    let website_url = match website_url.map(str::trim) {
-        Some(value) if !value.is_empty() => {
-            if value.chars().count() > 2048 {
-                return Err(AppError::Validation("网站地址过长".into()));
+            "website" => {
+                if target.chars().count() > 2048 {
+                    return Err(AppError::Validation("网站地址过长".into()));
+                }
+                let candidate = if target.starts_with("http://") || target.starts_with("https://") {
+                    target.to_string()
+                } else if target.contains("://") {
+                    return Err(AppError::Validation(
+                        "网站地址只支持 http:// 或 https:// 开头".into(),
+                    ));
+                } else {
+                    format!("https://{target}")
+                };
+                let host = candidate
+                    .split_once("://")
+                    .map(|(_, rest)| rest.split('/').next().unwrap_or(""))
+                    .unwrap_or("");
+                if host.trim().is_empty() {
+                    return Err(AppError::Validation("网站地址格式无效".into()));
+                }
+                candidate
             }
-            let candidate = if value.starts_with("http://") || value.starts_with("https://") {
-                value.to_string()
-            } else if value.contains("://") {
-                return Err(AppError::Validation(
-                    "网站地址只支持 http:// 或 https:// 开头".into(),
-                ));
-            } else {
-                format!("https://{value}")
-            };
-            let host = candidate
-                .split_once("://")
-                .map(|(_, rest)| rest.split('/').next().unwrap_or(""))
-                .unwrap_or("");
-            if host.trim().is_empty() {
-                return Err(AppError::Validation("网站地址格式无效".into()));
-            }
-            Some(candidate)
-        }
-        _ => None,
-    };
-
-    Ok((folder_path, app_target, website_url))
+            _ => return Err(AppError::Validation("不支持的关联资源类型".into())),
+        };
+        prepared.push((input.kind.clone(), normalized));
+    }
+    if create_folder && !has_folder {
+        return Err(AppError::Validation(
+            "勾选「创建新文件夹」后，请填写要创建的文件夹路径".into(),
+        ));
+    }
+    Ok(prepared)
 }
 
 /// Lists installed macOS applications from the standard Applications folders.

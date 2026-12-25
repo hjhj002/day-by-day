@@ -5,6 +5,7 @@ import type {
   StatusFilter,
   Task,
   TaskList,
+  TaskResourceInput,
 } from "../domain/todo";
 import { TaskComposer } from "./TaskComposer";
 import { TaskRow } from "./TaskRow";
@@ -43,14 +44,10 @@ interface TaskPanelProps {
   onComposerEndTime: (value: string) => void;
   composerPriority: Priority;
   onComposerPriority: (value: Priority) => void;
-  composerFolder: string;
-  onComposerFolder: (value: string) => void;
+  composerResources: TaskResourceInput[];
+  onComposerResources: (resources: TaskResourceInput[]) => void;
   composerCreateFolder: boolean;
   onComposerCreateFolder: (value: boolean) => void;
-  composerApp: string;
-  onComposerApp: (value: string) => void;
-  composerWebsite: string;
-  onComposerWebsite: (value: string) => void;
   onSubmitTask: (event: FormEvent<HTMLFormElement>) => void;
   onCancelComposer: () => void;
   creatingTask: boolean;
@@ -84,14 +81,10 @@ export function TaskPanel({
   onComposerEndTime,
   composerPriority,
   onComposerPriority,
-  composerFolder,
-  onComposerFolder,
+  composerResources,
+  onComposerResources,
   composerCreateFolder,
   onComposerCreateFolder,
-  composerApp,
-  onComposerApp,
-  composerWebsite,
-  onComposerWebsite,
   onSubmitTask,
   onCancelComposer,
   creatingTask,
@@ -140,14 +133,10 @@ export function TaskPanel({
           onEndTimeChange={onComposerEndTime}
           priority={composerPriority}
           onPriorityChange={onComposerPriority}
-          folderPath={composerFolder}
-          onFolderPathChange={onComposerFolder}
+          resources={composerResources}
+          onResourcesChange={onComposerResources}
           createFolder={composerCreateFolder}
           onCreateFolderChange={onComposerCreateFolder}
-          appTarget={composerApp}
-          onAppTargetChange={onComposerApp}
-          websiteUrl={composerWebsite}
-          onWebsiteUrlChange={onComposerWebsite}
           onSubmit={onSubmitTask}
           onCancel={onCancelComposer}
           submitting={creatingTask}

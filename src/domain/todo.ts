@@ -10,6 +10,19 @@ export interface TaskStep {
   done: boolean;
 }
 
+export type TaskResourceKind = "folder" | "app" | "website";
+
+export interface TaskResource {
+  id: string;
+  kind: TaskResourceKind;
+  target: string;
+}
+
+export interface TaskResourceInput {
+  kind: TaskResourceKind;
+  target: string;
+}
+
 export interface Task {
   id: string;
   title: string;
@@ -20,13 +33,9 @@ export interface Task {
   priority: Priority;
   time: string | null;
   endTime: string | null;
-  folderPath: string | null;
-  appTarget: string | null;
-  websiteUrl: string | null;
+  resources: TaskResource[];
   steps: TaskStep[];
 }
-
-export type TaskResourceKind = "folder" | "app" | "website";
 
 export interface ApplicationInfo {
   name: string;
@@ -52,9 +61,7 @@ export interface CreateTaskInput {
   time: string | null;
   endTime: string | null;
   note: string | null;
-  folderPath: string | null;
-  appTarget: string | null;
-  websiteUrl: string | null;
+  resources: TaskResourceInput[];
   createFolder: boolean;
 }
 
@@ -71,9 +78,7 @@ export interface UpdateTaskInput {
   priority: Priority;
   time: string | null;
   endTime: string | null;
-  folderPath: string | null;
-  appTarget: string | null;
-  websiteUrl: string | null;
+  resources: TaskResourceInput[];
   createFolder: boolean;
 }
 

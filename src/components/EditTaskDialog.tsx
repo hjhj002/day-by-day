@@ -6,6 +6,7 @@ import {
   type Priority,
   type Task,
   type TaskList,
+  type TaskResourceInput,
   type UpdateTaskInput,
   type When,
 } from "../domain/todo";
@@ -39,9 +40,12 @@ export function EditTaskDialog({
   const [priority, setPriority] = useState<Priority>(task.priority);
   const [time, setTime] = useState(task.time ?? "");
   const [endTime, setEndTime] = useState(task.endTime ?? "");
-  const [folderPath, setFolderPath] = useState(task.folderPath ?? "");
-  const [appTarget, setAppTarget] = useState(task.appTarget ?? "");
-  const [websiteUrl, setWebsiteUrl] = useState(task.websiteUrl ?? "");
+  const [resources, setResources] = useState<TaskResourceInput[]>(() =>
+    task.resources.map((resource) => ({
+      kind: resource.kind,
+      target: resource.target,
+    })),
+  );
   const [createFolder, setCreateFolder] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -69,9 +73,7 @@ export function EditTaskDialog({
       priority,
       time: time || null,
       endTime: time ? endTime || null : null,
-      folderPath: folderPath.trim() || null,
-      appTarget: appTarget.trim() || null,
-      websiteUrl: websiteUrl.trim() || null,
+      resources: resources.filter((resource) => resource.target.trim()),
       createFolder,
     });
     if (failure) {
@@ -228,14 +230,10 @@ export function EditTaskDialog({
               <small>可选，保存后可在专注面板或任务记录中一键打开</small>
             </div>
             <TaskResourceFields
-              folderPath={folderPath}
-              onFolderPathChange={setFolderPath}
+              resources={resources}
+              onResourcesChange={setResources}
               createFolder={createFolder}
               onCreateFolderChange={setCreateFolder}
-              appTarget={appTarget}
-              onAppTargetChange={setAppTarget}
-              websiteUrl={websiteUrl}
-              onWebsiteUrlChange={setWebsiteUrl}
               folderNameHint={title}
               disabled={saving}
               onEdit={() => setError(null)}
