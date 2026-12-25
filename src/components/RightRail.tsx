@@ -1,4 +1,9 @@
-import type { Task, TaskList, TaskStep } from "../domain/todo";
+import type {
+  Task,
+  TaskList,
+  TaskResourceKind,
+  TaskStep,
+} from "../domain/todo";
 import { FocusPanel } from "./FocusPanel";
 import { RhythmPanel } from "./RhythmPanel";
 import { WeekPanel } from "./WeekPanel";
@@ -11,6 +16,7 @@ interface RightRailProps {
   pending: Set<string>;
   onToggleStep: (step: TaskStep) => void;
   onCompleteTask: (task: Task) => void;
+  onOpenResource: (task: Task, kind: TaskResourceKind) => void;
   onFocusPriority: (task: Task) => void;
 }
 
@@ -22,6 +28,7 @@ export function RightRail({
   pending,
   onToggleStep,
   onCompleteTask,
+  onOpenResource,
   onFocusPriority,
 }: RightRailProps) {
   return (
@@ -32,6 +39,7 @@ export function RightRail({
         pending={pending}
         onToggleStep={onToggleStep}
         onCompleteTask={onCompleteTask}
+        onOpenResource={onOpenResource}
       />
       <RhythmPanel
         todayTasks={todayTasks}

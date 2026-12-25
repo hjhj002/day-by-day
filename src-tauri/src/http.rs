@@ -10,10 +10,11 @@ use uuid::Uuid;
 
 use crate::{
     domain::{
-        AiChatRequest, AiChatResponse, AiStatus, BoardSnapshot, CreateListRequest,
+        AiChatRequest, AiChatResponse, AiStatus, ApplicationInfo, BoardSnapshot, CreateListRequest,
         CreateTaskRequest, DeleteListRequest, DeleteTaskRequest, GetTaskNoteRequest,
-        SaveTaskNoteRequest, SetStepCompletionRequest, SetTaskCompletionRequest, StorageSettings,
-        StorageUpdateResult, TaskNote, UpdateListRequest, UpdateStorageLocationRequest,
+        OpenTaskResourceRequest, Priority, SaveTaskNoteRequest, SetStepCompletionRequest,
+        SetTaskCompletionRequest, StorageSettings, StorageUpdateResult, TaskNote,
+        UpdateListRequest, UpdateStorageLocationRequest, UpdateTaskRequest, WhenKind,
     },
     error::AppError,
     state::AppState,
@@ -42,7 +43,12 @@ pub fn router(state: AppState) -> Router {
         .route("/api/tasks/{task_id}/note", put(save_task_note))
         .route("/api/settings/storage", get(get_storage_settings))
         .route("/api/settings/storage", put(update_storage_location))
-        .route("/api/tasks/{task_id}", delete(delete_task))
+        .route(
+            "/api/tasks/{task_id}",
+            delete(delete_task).patch(update_task),
+        )
+        .route("/api/tasks/{task_id}/open", post(open_task_resource))
+        .route("/api/applications", get(list_applications))
         .route("/api/lists/{list_id}", delete(delete_list))
         .route("/api/lists/{list_id}", patch(update_list))
         .route("/api/ai/status", get(ai_status))
@@ -75,6 +81,77 @@ async fn create_list(
     Json(input): Json<CreateListRequest>,
 ) -> Result<Json<BoardSnapshot>, AppError> {
     Ok(Json(state.service().await?.create_list(input).await?))
+}
+
+async fn update_task(
+    AxumState(state): AxumState<AppState>,
+    Path(task_id): Path<Uuid>,
+    Json(body): Json<UpdateTaskBody>,
+) -> Result<Json<BoardSnapshot>, AppError> {
+    Ok(Json(
+        state
+            .service()
+            .await?
+            .update_task(UpdateTaskRequest {
+                task_id,
+                title: body.title,
+                list_id: body.list_id,
+                when_kind: body.when_kind,
+                priority: body.priority,
+                time: body.time,
+                end_time: body.end_time,
+                folder_path: body.folder_path,
+                app_target: body.app_target,
+                website_url: body.website_url,
+                create_folder: body.create_folder,
+            })
+            .await?,
+    ))
+}
+
+#[derive(Debug, serde::Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct UpdateTaskBody {
+    title: String,
+    list_id: Uuid,
+    #[serde(rename = "when")]
+    when_kind: WhenKind,
+    priority: Priority,
+    time: Option<String>,
+    end_time: Option<String>,
+    #[serde(default)]
+    folder_path: Option<String>,
+    #[serde(default)]
+    app_target: Option<String>,
+    #[serde(default)]
+    website_url: Option<String>,
+    #[serde(default)]
+    create_folder: bool,
+}
+
+async fn open_task_resource(
+    AxumState(state): AxumState<AppState>,
+    Path(task_id): Path<Uuid>,
+    Json(body): Json<OpenResourceBody>,
+) -> Result<Json<Value>, AppError> {
+    state
+        .service()
+        .await?
+        .open_task_resource(OpenTaskResourceRequest {
+            task_id,
+            kind: body.kind,
+        })
+        .await?;
+    Ok(Json(json!({ "ok": true })))
+}
+
+#[derive(Debug, serde::Deserialize)]
+struct OpenResourceBody {
+    kind: String,
+}
+
+async fn list_applications() -> Json<Vec<ApplicationInfo>> {
+    Json(crate::service::list_installed_applications())
 }
 
 async fn set_task_completed(

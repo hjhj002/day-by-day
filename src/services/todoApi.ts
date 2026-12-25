@@ -1,5 +1,6 @@
 import { invoke } from "@tauri-apps/api/core";
 import type {
+  ApplicationInfo,
   BoardState,
   CreateListInput,
   CreateTaskInput,
@@ -7,6 +8,8 @@ import type {
   StorageUpdateInput,
   StorageUpdateResult,
   TaskNote,
+  TaskResourceKind,
+  UpdateTaskInput,
 } from "../domain/todo";
 
 const API_BASE =
@@ -83,6 +86,30 @@ export const todoApi = {
       method: "POST",
       body: JSON.stringify(input),
     });
+  },
+
+  updateTask(input: UpdateTaskInput): Promise<BoardState> {
+    if (isTauriRuntime()) return nativeInvoke("update_task", { input });
+    const { taskId, ...body } = input;
+    return request(`/tasks/${taskId}`, {
+      method: "PATCH",
+      body: JSON.stringify(body),
+    });
+  },
+
+  listApplications(): Promise<ApplicationInfo[]> {
+    if (isTauriRuntime()) return nativeInvoke("list_applications");
+    return request("/applications");
+  },
+
+  openTaskResource(taskId: string, kind: TaskResourceKind): Promise<void> {
+    if (isTauriRuntime()) {
+      return nativeInvoke("open_task_resource", { input: { taskId, kind } });
+    }
+    return request(`/tasks/${taskId}/open`, {
+      method: "POST",
+      body: JSON.stringify({ kind }),
+    }).then(() => undefined);
   },
 
   setTaskCompleted(taskId: string, completed: boolean): Promise<BoardState> {

@@ -20,6 +20,8 @@ pub enum AppError {
     Storage(String),
     #[error("AI 调用失败：{0}")]
     Ai(String),
+    #[error("无法打开：{0}")]
+    Launch(String),
 }
 
 impl IntoResponse for AppError {
@@ -30,6 +32,7 @@ impl IntoResponse for AppError {
             AppError::Database(_) | AppError::Migration(_) => StatusCode::SERVICE_UNAVAILABLE,
             AppError::Storage(_) => StatusCode::INTERNAL_SERVER_ERROR,
             AppError::Ai(_) => StatusCode::BAD_GATEWAY,
+            AppError::Launch(_) => StatusCode::INTERNAL_SERVER_ERROR,
         };
         let message = self.to_string();
         (status, Json(json!({ "error": message }))).into_response()

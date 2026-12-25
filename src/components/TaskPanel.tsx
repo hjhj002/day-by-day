@@ -29,6 +29,7 @@ interface TaskPanelProps {
   onStatusFilter: (filter: StatusFilter) => void;
   onSelectTask: (taskId: string) => void;
   onToggleTask: (task: Task) => void;
+  onEditTask: (task: Task) => void;
   onDeleteTask: (task: Task) => void;
   composerOpen: boolean;
   composerTitle: string;
@@ -42,6 +43,14 @@ interface TaskPanelProps {
   onComposerEndTime: (value: string) => void;
   composerPriority: Priority;
   onComposerPriority: (value: Priority) => void;
+  composerFolder: string;
+  onComposerFolder: (value: string) => void;
+  composerCreateFolder: boolean;
+  onComposerCreateFolder: (value: boolean) => void;
+  composerApp: string;
+  onComposerApp: (value: string) => void;
+  composerWebsite: string;
+  onComposerWebsite: (value: string) => void;
   onSubmitTask: (event: FormEvent<HTMLFormElement>) => void;
   onCancelComposer: () => void;
   creatingTask: boolean;
@@ -61,6 +70,7 @@ export function TaskPanel({
   onStatusFilter,
   onSelectTask,
   onToggleTask,
+  onEditTask,
   onDeleteTask,
   composerOpen,
   composerTitle,
@@ -74,6 +84,14 @@ export function TaskPanel({
   onComposerEndTime,
   composerPriority,
   onComposerPriority,
+  composerFolder,
+  onComposerFolder,
+  composerCreateFolder,
+  onComposerCreateFolder,
+  composerApp,
+  onComposerApp,
+  composerWebsite,
+  onComposerWebsite,
   onSubmitTask,
   onCancelComposer,
   creatingTask,
@@ -122,6 +140,14 @@ export function TaskPanel({
           onEndTimeChange={onComposerEndTime}
           priority={composerPriority}
           onPriorityChange={onComposerPriority}
+          folderPath={composerFolder}
+          onFolderPathChange={onComposerFolder}
+          createFolder={composerCreateFolder}
+          onCreateFolderChange={onComposerCreateFolder}
+          appTarget={composerApp}
+          onAppTargetChange={onComposerApp}
+          websiteUrl={composerWebsite}
+          onWebsiteUrlChange={onComposerWebsite}
           onSubmit={onSubmitTask}
           onCancel={onCancelComposer}
           submitting={creatingTask}
@@ -141,6 +167,7 @@ export function TaskPanel({
               index={index}
               onToggle={onToggleTask}
               onSelect={onSelectTask}
+              onEdit={onEditTask}
               onDelete={onDeleteTask}
             />
           ))

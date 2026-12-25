@@ -3,6 +3,7 @@ import {
   Check,
   Inbox,
   NotebookPen,
+  Pencil,
   Plus,
   Sparkles,
   Trash2,
@@ -18,6 +19,7 @@ interface InboxWorkspaceProps {
   onCapture: (title: string, listId: string) => Promise<boolean>;
   onOpenTask: (taskId: string) => void;
   onCompleteTask: (task: Task) => void;
+  onEditTask: (task: Task) => void;
   onDeleteTask: (task: Task) => void;
 }
 
@@ -28,6 +30,7 @@ export function InboxWorkspace({
   onCapture,
   onOpenTask,
   onCompleteTask,
+  onEditTask,
   onDeleteTask,
 }: InboxWorkspaceProps) {
   const [title, setTitle] = useState("");
@@ -147,6 +150,14 @@ export function InboxWorkspace({
                           title="直接完成"
                         >
                           <Check size={14} aria-hidden="true" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => onEditTask(task)}
+                          aria-label={`编辑任务「${task.title}」`}
+                          title="编辑"
+                        >
+                          <Pencil size={14} aria-hidden="true" />
                         </button>
                         <button
                           type="button"

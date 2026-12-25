@@ -1,11 +1,8 @@
-import { ArrowUpRight, Clock3, Plus } from "lucide-react";
+import { ArrowUpRight, Clock3, Link2, Plus } from "lucide-react";
+import { useState } from "react";
 import type { FormEvent, RefObject } from "react";
-import type { Priority, TaskList } from "../domain/todo";
-
-const TIME_OPTIONS = Array.from({ length: 96 }, (_, index) => {
-  const minutes = index * 15;
-  return `${String(Math.floor(minutes / 60)).padStart(2, "0")}:${String(minutes % 60).padStart(2, "0")}`;
-});
+import { TIME_OPTIONS, type Priority, type TaskList } from "../domain/todo";
+import { TaskResourceFields } from "./TaskResourceFields";
 
 interface TaskComposerProps {
   title: string;
@@ -20,6 +17,14 @@ interface TaskComposerProps {
   onEndTimeChange: (value: string) => void;
   priority: Priority;
   onPriorityChange: (value: Priority) => void;
+  folderPath: string;
+  onFolderPathChange: (value: string) => void;
+  createFolder: boolean;
+  onCreateFolderChange: (value: boolean) => void;
+  appTarget: string;
+  onAppTargetChange: (value: string) => void;
+  websiteUrl: string;
+  onWebsiteUrlChange: (value: string) => void;
   onSubmit: (event: FormEvent<HTMLFormElement>) => void;
   onCancel: () => void;
   submitting: boolean;
@@ -39,11 +44,26 @@ export function TaskComposer({
   onEndTimeChange,
   priority,
   onPriorityChange,
+  folderPath,
+  onFolderPathChange,
+  createFolder,
+  onCreateFolderChange,
+  appTarget,
+  onAppTargetChange,
+  websiteUrl,
+  onWebsiteUrlChange,
   onSubmit,
   onCancel,
   submitting,
   inputRef,
 }: TaskComposerProps) {
+  const [resourcesOpen, setResourcesOpen] = useState(false);
+  const hasResources = Boolean(
+    folderPath.trim() ||
+      appTarget.trim() ||
+      websiteUrl.trim() ||
+      createFolder,
+  );
   return (
     <form className="task-composer" onSubmit={onSubmit}>
       <div className="composer-main">
@@ -141,6 +161,18 @@ export function TaskComposer({
         </label>
         <button
           type="button"
+          className={`composer-resources-toggle ${
+            resourcesOpen || hasResources ? "active" : ""
+          }`}
+          onClick={() => setResourcesOpen((open) => !open)}
+          aria-expanded={resourcesOpen}
+          disabled={submitting}
+        >
+          <Link2 size={13} aria-hidden="true" />
+          关联资源
+        </button>
+        <button
+          type="button"
           className="composer-cancel"
           onClick={onCancel}
           disabled={submitting}
@@ -148,6 +180,22 @@ export function TaskComposer({
           取消
         </button>
       </div>
+      {resourcesOpen ? (
+        <div className="composer-resources">
+          <TaskResourceFields
+            folderPath={folderPath}
+            onFolderPathChange={onFolderPathChange}
+            createFolder={createFolder}
+            onCreateFolderChange={onCreateFolderChange}
+            appTarget={appTarget}
+            onAppTargetChange={onAppTargetChange}
+            websiteUrl={websiteUrl}
+            onWebsiteUrlChange={onWebsiteUrlChange}
+            folderNameHint={title}
+            disabled={submitting}
+          />
+        </div>
+      ) : null}
     </form>
   );
 }

@@ -1,9 +1,13 @@
+import { emitTo } from "@tauri-apps/api/event";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { FormEvent } from "react";
+import { DanmakuOverlay } from "../components/DanmakuOverlay";
+import { DanmakuSettingsDialog } from "../components/DanmakuSettingsDialog";
 import { DayBrief } from "../components/DayBrief";
 import { DeleteConfirmDialog } from "../components/DeleteConfirmDialog";
 import { DuePromptDialog } from "../components/DuePromptDialog";
 import { EditListDialog } from "../components/EditListDialog";
+import { EditTaskDialog } from "../components/EditTaskDialog";
 import { CompletedWorkspace } from "../components/CompletedWorkspace";
 import { ConnectionGate, Toast, type ToastState } from "../components/Feedback";
 import { InboxWorkspace } from "../components/InboxWorkspace";
@@ -20,12 +24,16 @@ import type {
   StatusFilter,
   Task,
   TaskList,
+  TaskResourceKind,
   TaskStep,
+  UpdateTaskInput,
   View,
   When,
 } from "../domain/todo";
+import { useDanmaku } from "../hooks/useDanmaku";
 import { useTodoBoard } from "../hooks/useTodoBoard";
 import { useDueReminders } from "../hooks/useDueReminders";
+import { todoApi } from "../services/todoApi";
 
 export function TodoWorkspacePage() {
   const {
@@ -35,6 +43,7 @@ export function TodoWorkspacePage() {
     pending,
     refresh,
     createTask,
+    updateTask,
     createList,
     setTaskCompleted,
     setStepCompleted,
@@ -54,6 +63,10 @@ export function TodoWorkspacePage() {
   const [composerEndTime, setComposerEndTime] = useState("");
   const [composerPriority, setComposerPriority] =
     useState<Priority>("medium");
+  const [composerFolder, setComposerFolder] = useState("");
+  const [composerCreateFolder, setComposerCreateFolder] = useState(false);
+  const [composerApp, setComposerApp] = useState("");
+  const [composerWebsite, setComposerWebsite] = useState("");
   const [toast, setToast] = useState<ToastState | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<
     { kind: "task"; task: Task } | { kind: "list"; list: TaskList } | null
@@ -61,10 +74,36 @@ export function TodoWorkspacePage() {
   const [deleting, setDeleting] = useState(false);
   const [deleteError, setDeleteError] = useState<string | null>(null);
   const [editList, setEditList] = useState<TaskList | null>(null);
+  const [editTaskId, setEditTaskId] = useState<string | null>(null);
+  const [danmakuOpen, setDanmakuOpen] = useState(false);
   const searchRef = useRef<HTMLInputElement>(null);
   const composerInputRef = useRef<HTMLInputElement>(null);
 
   const { tasks, lists } = board;
+  const editTask = editTaskId
+    ? tasks.find((task) => task.id === editTaskId) ?? null
+    : null;
+  const isTauri =
+    typeof window !== "undefined" && "__TAURI_INTERNALS__" in window;
+  // In the desktop app, the fullscreen overlay window schedules danmaku itself;
+  // the browser preview keeps rendering them inside this window.
+  const danmaku = useDanmaku({
+    tasks,
+    ready: status === "ready" && !isTauri,
+    autoSchedule: !isTauri,
+  });
+
+  useEffect(() => {
+    if (!isTauri) return;
+    void emitTo("danmaku", "danmaku:settings", danmaku.settings).catch(
+      () => undefined,
+    );
+  }, [isTauri, danmaku.settings]);
+
+  useEffect(() => {
+    if (!isTauri) return;
+    void emitTo("danmaku", "danmaku:refresh").catch(() => undefined);
+  }, [isTauri, tasks]);
 
   useEffect(() => {
     if (!toast) return;
@@ -341,6 +380,10 @@ export function TodoWorkspacePage() {
         time: composerTime || null,
         endTime: composerTime ? composerEndTime || null : null,
         note: null,
+        folderPath: composerFolder.trim() || null,
+        appTarget: composerApp.trim() || null,
+        websiteUrl: composerWebsite.trim() || null,
+        createFolder: composerCreateFolder,
       });
       const created = next.tasks.find(
         (task) => !tasks.some((existing) => existing.id === task.id),
@@ -352,6 +395,10 @@ export function TodoWorkspacePage() {
       setComposerTime("");
       setComposerEndTime("");
       setComposerPriority("medium");
+      setComposerFolder("");
+      setComposerCreateFolder(false);
+      setComposerApp("");
+      setComposerWebsite("");
       setComposerOpen(false);
       showToast("新任务已保存到 PostgreSQL");
     } catch (caught) {
@@ -367,6 +414,10 @@ export function TodoWorkspacePage() {
     setComposerTitle("");
     setComposerTime("");
     setComposerEndTime("");
+    setComposerFolder("");
+    setComposerCreateFolder(false);
+    setComposerApp("");
+    setComposerWebsite("");
   };
 
   const focusPriorityTask = (task: Task) => {
@@ -483,6 +534,35 @@ export function TodoWorkspacePage() {
     },
   });
 
+  const openEditTask = (task: Task) => setEditTaskId(task.id);
+
+  const handleOpenResource = async (task: Task, kind: TaskResourceKind) => {
+    try {
+      await todoApi.openTaskResource(task.id, kind);
+    } catch (caught) {
+      showToast(
+        caught instanceof Error ? caught.message : "无法打开关联资源",
+        { kind: "error" },
+      );
+    }
+  };
+
+  const saveTaskEdits = async (
+    input: Omit<UpdateTaskInput, "taskId">,
+  ): Promise<string | null> => {
+    if (!editTask) return "没有找到要编辑的任务";
+    try {
+      await updateTask({ taskId: editTask.id, ...input });
+      const shortTitle =
+        input.title.length > 16 ? `${input.title.slice(0, 16)}…` : input.title;
+      setEditTaskId(null);
+      showToast(`已更新任务「${shortTitle}」`);
+      return null;
+    } catch (caught) {
+      return caught instanceof Error ? caught.message : "任务没有保存";
+    }
+  };
+
   const saveListEdits = async (name: string, color: string) => {
     if (!editList) return "没有找到要编辑的清单";
     try {
@@ -505,6 +585,10 @@ export function TodoWorkspacePage() {
         time: null,
         endTime: null,
         note: null,
+        folderPath: null,
+        appTarget: null,
+        websiteUrl: null,
+        createFolder: false,
       });
       showToast("已收进收集箱");
       return true;
@@ -548,6 +632,8 @@ export function TodoWorkspacePage() {
           onQueryChange={setQuery}
           searchRef={searchRef}
           onNewTask={openComposer}
+          danmakuEnabled={danmaku.settings.enabled}
+          onOpenDanmaku={() => setDanmakuOpen(true)}
         />
         <MobileLists lists={lists} view={view} onNavigate={navigate} />
         <main
@@ -577,6 +663,7 @@ export function TodoWorkspacePage() {
                   onStatusFilter={setStatusFilter}
                   onSelectTask={openTaskNote}
                   onToggleTask={(task) => void handleToggleTask(task)}
+                  onEditTask={openEditTask}
                   onDeleteTask={(task) => requestDelete({ kind: "task", task })}
                   composerOpen={composerOpen}
                   composerTitle={composerTitle}
@@ -590,6 +677,14 @@ export function TodoWorkspacePage() {
                   onComposerEndTime={setComposerEndTime}
                   composerPriority={composerPriority}
                   onComposerPriority={setComposerPriority}
+                  composerFolder={composerFolder}
+                  onComposerFolder={setComposerFolder}
+                  composerCreateFolder={composerCreateFolder}
+                  onComposerCreateFolder={setComposerCreateFolder}
+                  composerApp={composerApp}
+                  onComposerApp={setComposerApp}
+                  composerWebsite={composerWebsite}
+                  onComposerWebsite={setComposerWebsite}
                   onSubmitTask={(event) => void handleAddTask(event)}
                   onCancelComposer={cancelComposer}
                   creatingTask={pending.has("create-task")}
@@ -604,6 +699,9 @@ export function TodoWorkspacePage() {
                 pending={pending}
                 onToggleStep={(step) => void handleToggleStep(step)}
                 onCompleteTask={(task) => void handleToggleTask(task)}
+                onOpenResource={(task, kind) =>
+                  void handleOpenResource(task, kind)
+                }
                 onFocusPriority={focusPriorityTask}
               />
             </>
@@ -620,6 +718,7 @@ export function TodoWorkspacePage() {
               }
               onOpenTask={openTaskNote}
               onToggleTask={(task) => void handleToggleTask(task)}
+              onEditTask={openEditTask}
               onDeleteTask={(task) => requestDelete({ kind: "task", task })}
             />
           ) : view === "completed" ? (
@@ -632,6 +731,7 @@ export function TodoWorkspacePage() {
               completedToday={completedToday}
               onOpenTask={openTaskNote}
               onRestoreTask={(task) => void handleToggleTask(task)}
+              onEditTask={openEditTask}
               onDeleteTask={(task) => requestDelete({ kind: "task", task })}
             />
           ) : (
@@ -642,17 +742,27 @@ export function TodoWorkspacePage() {
               onCapture={captureInboxTask}
               onOpenTask={openTaskNote}
               onCompleteTask={(task) => void handleToggleTask(task)}
+              onEditTask={openEditTask}
               onDeleteTask={(task) => requestDelete({ kind: "task", task })}
             />
           )}
         </main>
       </div>
       <MobileNav view={view} onNavigate={navigate} />
+      {!isTauri ? (
+        <DanmakuOverlay
+          messages={danmaku.messages}
+          onDone={danmaku.removeMessage}
+        />
+      ) : null}
       {noteTask ? (
         <NoteDrawer
           task={noteTask}
           list={noteTaskList}
           onClose={() => setNoteTaskId(null)}
+          onOpenResource={(task, kind) =>
+            void handleOpenResource(task, kind)
+          }
         />
       ) : null}
       {deleteTarget ? (
@@ -688,6 +798,40 @@ export function TodoWorkspacePage() {
           list={editList}
           onClose={() => setEditList(null)}
           onSave={saveListEdits}
+        />
+      ) : null}
+      {editTask ? (
+        <EditTaskDialog
+          key={editTask.id}
+          task={editTask}
+          lists={lists}
+          onClose={() => setEditTaskId(null)}
+          onSave={saveTaskEdits}
+        />
+      ) : null}
+      {danmakuOpen ? (
+        <DanmakuSettingsDialog
+          settings={danmaku.settings}
+          onClose={() => setDanmakuOpen(false)}
+          onPreview={(style) => {
+            if (isTauri) {
+              void emitTo("danmaku", "danmaku:preview", { style }).catch(
+                () => undefined,
+              );
+            } else {
+              danmaku.preview(style);
+            }
+          }}
+          onSave={(next) => {
+            danmaku.updateSettings(next);
+            setDanmakuOpen(false);
+            if (isTauri) {
+              void emitTo("danmaku", "danmaku:settings", next).catch(
+                () => undefined,
+              );
+            }
+            showToast(next.enabled ? "弹幕提醒已开启" : "弹幕提醒已关闭");
+          }}
         />
       ) : null}
       {duePrompt ? (

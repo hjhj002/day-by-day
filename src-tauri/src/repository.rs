@@ -7,7 +7,7 @@ use uuid::Uuid;
 use crate::{
     domain::{
         BoardSnapshot, CreateListRequest, CreateTaskRequest, Priority, Task, TaskList, TaskStep,
-        WhenKind,
+        UpdateTaskRequest, WhenKind,
     },
     error::AppError,
 };
@@ -35,6 +35,9 @@ struct TaskRow {
     priority: String,
     scheduled_time: Option<NaiveTime>,
     end_time: Option<NaiveTime>,
+    folder_path: Option<String>,
+    app_target: Option<String>,
+    website_url: Option<String>,
 }
 
 #[derive(Debug, FromRow)]
@@ -50,6 +53,13 @@ pub struct TaskNoteLocation {
     pub id: Uuid,
     pub title: String,
     pub list_name: String,
+}
+
+#[derive(Debug, FromRow)]
+pub struct TaskResourceRow {
+    pub folder_path: Option<String>,
+    pub app_target: Option<String>,
+    pub website_url: Option<String>,
 }
 
 impl TodoRepository {
@@ -78,7 +88,8 @@ impl TodoRepository {
 
         let task_rows = sqlx::query_as::<_, TaskRow>(
             r#"
-            select id, title, note, list_id, schedule, completed, priority, scheduled_time, end_time
+            select id, title, note, list_id, schedule, completed, priority,
+                   scheduled_time, end_time, folder_path, app_target, website_url
             from tasks
             order by position, created_at
             "#,
@@ -132,6 +143,9 @@ impl TodoRepository {
                 priority,
                 time,
                 end_time,
+                folder_path: row.folder_path,
+                app_target: row.app_target,
+                website_url: row.website_url,
                 steps: steps_by_task.remove(&row.id).unwrap_or_default(),
             });
         }
@@ -172,6 +186,9 @@ impl TodoRepository {
         request: &CreateTaskRequest,
         time: Option<NaiveTime>,
         end_time: Option<NaiveTime>,
+        folder_path: Option<&str>,
+        app_target: Option<&str>,
+        website_url: Option<&str>,
     ) -> Result<(), AppError> {
         let mut transaction = self.pool.begin().await?;
         sqlx::query("select pg_advisory_xact_lock(71001)")
@@ -185,8 +202,9 @@ impl TodoRepository {
         sqlx::query(
             r#"
             insert into tasks
-                (id, list_id, title, note, schedule, priority, scheduled_time, end_time, position)
-            values ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+                (id, list_id, title, note, schedule, priority, scheduled_time, end_time, position,
+                 folder_path, app_target, website_url)
+            values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
             "#,
         )
         .bind(Uuid::new_v4())
@@ -204,8 +222,69 @@ impl TodoRepository {
         .bind(time)
         .bind(end_time)
         .bind(position)
+        .bind(folder_path)
+        .bind(app_target)
+        .bind(website_url)
         .execute(&mut *transaction)
         .await?;
+        transaction.commit().await?;
+        Ok(())
+    }
+
+    pub async fn update_task(
+        &self,
+        request: &UpdateTaskRequest,
+        time: Option<NaiveTime>,
+        end_time: Option<NaiveTime>,
+        folder_path: Option<&str>,
+        app_target: Option<&str>,
+        website_url: Option<&str>,
+    ) -> Result<(), AppError> {
+        let mut transaction = self.pool.begin().await?;
+        let current = sqlx::query_as::<_, (String, Option<NaiveTime>, Option<NaiveTime>)>(
+            "select schedule, scheduled_time, end_time from tasks where id = $1 for update",
+        )
+        .bind(request.task_id)
+        .fetch_optional(&mut *transaction)
+        .await?
+        .ok_or_else(|| AppError::NotFound("没有找到这条任务".into()))?;
+
+        sqlx::query(
+            r#"
+            update tasks
+            set title = $2,
+                list_id = $3,
+                schedule = $4,
+                priority = $5,
+                scheduled_time = $6,
+                end_time = $7,
+                folder_path = $8,
+                app_target = $9,
+                website_url = $10,
+                updated_at = now()
+            where id = $1
+            "#,
+        )
+        .bind(request.task_id)
+        .bind(request.title.trim())
+        .bind(request.list_id)
+        .bind(request.when_kind.as_str())
+        .bind(request.priority.as_str())
+        .bind(time)
+        .bind(end_time)
+        .bind(folder_path)
+        .bind(app_target)
+        .bind(website_url)
+        .execute(&mut *transaction)
+        .await?;
+
+        // A changed schedule or time range should be allowed to remind again.
+        if current.0 != request.when_kind.as_str() || current.1 != time || current.2 != end_time {
+            sqlx::query("delete from task_prompt_log where task_id = $1")
+                .bind(request.task_id)
+                .execute(&mut *transaction)
+                .await?;
+        }
         transaction.commit().await?;
         Ok(())
     }
@@ -281,6 +360,16 @@ impl TodoRepository {
         .fetch_optional(&self.pool)
         .await?;
         Ok(location)
+    }
+
+    pub async fn task_resources(&self, task_id: Uuid) -> Result<Option<TaskResourceRow>, AppError> {
+        let resources = sqlx::query_as::<_, TaskResourceRow>(
+            "select folder_path, app_target, website_url from tasks where id = $1",
+        )
+        .bind(task_id)
+        .fetch_optional(&self.pool)
+        .await?;
+        Ok(resources)
     }
 
     pub async fn task_note_locations(&self) -> Result<Vec<TaskNoteLocation>, AppError> {

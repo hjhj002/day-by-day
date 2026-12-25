@@ -2,10 +2,11 @@ use tauri::State;
 
 use crate::{
     domain::{
-        AiChatRequest, AiChatResponse, AiStatus, BoardSnapshot, CreateListRequest,
+        AiChatRequest, AiChatResponse, AiStatus, ApplicationInfo, BoardSnapshot, CreateListRequest,
         CreateTaskRequest, DeleteListRequest, DeleteTaskRequest, GetTaskNoteRequest,
-        SaveTaskNoteRequest, SetStepCompletionRequest, SetTaskCompletionRequest, StorageSettings,
-        StorageUpdateResult, TaskNote, UpdateListRequest, UpdateStorageLocationRequest,
+        OpenTaskResourceRequest, SaveTaskNoteRequest, SetStepCompletionRequest,
+        SetTaskCompletionRequest, StorageSettings, StorageUpdateResult, TaskNote,
+        UpdateListRequest, UpdateStorageLocationRequest, UpdateTaskRequest,
     },
     state::AppState,
 };
@@ -24,6 +25,35 @@ pub async fn create_task(
     let service = state.service().await.map_err(|error| error.to_string())?;
     service
         .create_task(input)
+        .await
+        .map_err(|error| error.to_string())
+}
+
+#[tauri::command]
+pub async fn update_task(
+    input: UpdateTaskRequest,
+    state: State<'_, AppState>,
+) -> Result<BoardSnapshot, String> {
+    let service = state.service().await.map_err(|error| error.to_string())?;
+    service
+        .update_task(input)
+        .await
+        .map_err(|error| error.to_string())
+}
+
+#[tauri::command]
+pub fn list_applications() -> Vec<ApplicationInfo> {
+    crate::service::list_installed_applications()
+}
+
+#[tauri::command]
+pub async fn open_task_resource(
+    input: OpenTaskResourceRequest,
+    state: State<'_, AppState>,
+) -> Result<(), String> {
+    let service = state.service().await.map_err(|error| error.to_string())?;
+    service
+        .open_task_resource(input)
         .await
         .map_err(|error| error.to_string())
 }

@@ -4,6 +4,7 @@ import {
   type BoardState,
   type CreateListInput,
   type CreateTaskInput,
+  type UpdateTaskInput,
 } from "../domain/todo";
 import { todoApi } from "../services/todoApi";
 
@@ -70,6 +71,14 @@ export function useTodoBoard() {
     [runMutation],
   );
 
+  const updateTask = useCallback(
+    (input: UpdateTaskInput) =>
+      runMutation(`update-task:${input.taskId}`, () =>
+        todoApi.updateTask(input),
+      ),
+    [runMutation],
+  );
+
   const createList = useCallback(
     (input: CreateListInput) =>
       runMutation("create-list", () => todoApi.createList(input)),
@@ -123,6 +132,7 @@ export function useTodoBoard() {
     pending,
     refresh,
     createTask,
+    updateTask,
     createList,
     setTaskCompleted,
     setStepCompleted,

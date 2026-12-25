@@ -4,7 +4,13 @@ import {
   Clock3,
   Flag,
 } from "lucide-react";
-import type { Task, TaskList, TaskStep } from "../domain/todo";
+import type {
+  Task,
+  TaskList,
+  TaskResourceKind,
+  TaskStep,
+} from "../domain/todo";
+import { TaskResourceButtons } from "./TaskResourceButtons";
 
 interface FocusPanelProps {
   task: Task | null;
@@ -12,6 +18,7 @@ interface FocusPanelProps {
   pending: Set<string>;
   onToggleStep: (step: TaskStep) => void;
   onCompleteTask: (task: Task) => void;
+  onOpenResource: (task: Task, kind: TaskResourceKind) => void;
 }
 
 export function FocusPanel({
@@ -20,6 +27,7 @@ export function FocusPanel({
   pending,
   onToggleStep,
   onCompleteTask,
+  onOpenResource,
 }: FocusPanelProps) {
   if (!task) {
     return (
@@ -88,6 +96,11 @@ export function FocusPanel({
           </span>
         ) : null}
       </div>
+      <TaskResourceButtons
+        task={task}
+        onOpen={onOpenResource}
+        className="focus-resources"
+      />
 
       {task.steps.length > 0 ? (
         <>

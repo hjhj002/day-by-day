@@ -5,6 +5,7 @@ import {
   Clock3,
   Flag,
   NotebookPen,
+  Pencil,
   Plus,
   Trash2,
 } from "lucide-react";
@@ -18,6 +19,7 @@ interface UpcomingWorkspaceProps {
   emptyBody: string;
   onOpenTask: (taskId: string) => void;
   onToggleTask: (task: Task) => void;
+  onEditTask: (task: Task) => void;
   onDeleteTask: (task: Task) => void;
 }
 
@@ -36,6 +38,7 @@ function UpcomingCard({
   pending,
   onOpen,
   onToggle,
+  onEdit,
   onDelete,
 }: {
   task: Task;
@@ -43,6 +46,7 @@ function UpcomingCard({
   pending: boolean;
   onOpen: () => void;
   onToggle: () => void;
+  onEdit: () => void;
   onDelete: () => void;
 }) {
   return (
@@ -86,6 +90,14 @@ function UpcomingCard({
         </button>
         <button
           type="button"
+          onClick={onEdit}
+          aria-label={`编辑任务「${task.title}」`}
+          title="编辑"
+        >
+          <Pencil size={15} aria-hidden="true" />
+        </button>
+        <button
+          type="button"
           onClick={onDelete}
           aria-label={`删除任务「${task.title}」`}
           title="删除"
@@ -105,6 +117,7 @@ export function UpcomingWorkspace({
   emptyBody,
   onOpenTask,
   onToggleTask,
+  onEditTask,
   onDeleteTask,
 }: UpcomingWorkspaceProps) {
   const tomorrow = tasks.filter((task) => task.when === "tomorrow");
@@ -183,6 +196,7 @@ export function UpcomingWorkspace({
                         pending={pending.has(`task:${task.id}`)}
                         onOpen={() => onOpenTask(task.id)}
                         onToggle={() => onToggleTask(task)}
+                        onEdit={() => onEditTask(task)}
                         onDelete={() => onDeleteTask(task)}
                       />
                     ))}

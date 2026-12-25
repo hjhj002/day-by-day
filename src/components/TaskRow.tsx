@@ -1,10 +1,14 @@
 import {
+  AppWindow,
   Check,
   ChevronRight,
   Clock3,
   Flag,
+  FolderOpen,
+  Globe,
   ListTodo,
   NotebookPen,
+  Pencil,
   Trash2,
 } from "lucide-react";
 import type { Task, TaskList } from "../domain/todo";
@@ -17,6 +21,7 @@ interface TaskRowProps {
   index: number;
   onToggle: (task: Task) => void;
   onSelect: (taskId: string) => void;
+  onEdit: (task: Task) => void;
   onDelete: (task: Task) => void;
 }
 
@@ -28,6 +33,7 @@ export function TaskRow({
   index,
   onToggle,
   onSelect,
+  onEdit,
   onDelete,
 }: TaskRowProps) {
   const stepsDone = task.steps.filter((step) => step.done).length;
@@ -92,6 +98,20 @@ export function TaskRow({
                 {stepsDone}/{task.steps.length} 步
               </span>
             ) : null}
+            {task.folderPath || task.appTarget || task.websiteUrl ? (
+              <span className="task-resource-hint" title="已关联资源">
+                {task.folderPath ? (
+                  <FolderOpen size={13} aria-hidden="true" />
+                ) : null}
+                {task.appTarget ? (
+                  <AppWindow size={13} aria-hidden="true" />
+                ) : null}
+                {task.websiteUrl ? (
+                  <Globe size={13} aria-hidden="true" />
+                ) : null}
+                资源
+              </span>
+            ) : null}
             <span className="task-note-hint">
               <NotebookPen size={13} aria-hidden="true" />
               记录
@@ -99,6 +119,15 @@ export function TaskRow({
           </span>
         </span>
         <ChevronRight className="task-arrow" size={17} aria-hidden="true" />
+      </button>
+      <button
+        type="button"
+        className="task-edit"
+        onClick={() => onEdit(task)}
+        aria-label={`编辑任务「${task.title}」`}
+        title="编辑任务"
+      >
+        <Pencil size={15} aria-hidden="true" />
       </button>
       <button
         type="button"

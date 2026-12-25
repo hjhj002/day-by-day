@@ -1,4 +1,4 @@
-import { Plus, Search, X } from "lucide-react";
+import { MessageSquareText, Plus, Search, X } from "lucide-react";
 import type { RefObject } from "react";
 import { BrandMark } from "./BrandMark";
 
@@ -9,6 +9,8 @@ interface TopbarProps {
   onQueryChange: (value: string) => void;
   searchRef: RefObject<HTMLInputElement | null>;
   onNewTask: () => void;
+  danmakuEnabled: boolean;
+  onOpenDanmaku: () => void;
 }
 
 export function Topbar({
@@ -18,6 +20,8 @@ export function Topbar({
   onQueryChange,
   searchRef,
   onNewTask,
+  danmakuEnabled,
+  onOpenDanmaku,
 }: TopbarProps) {
   const now = new Date();
   const weekday = ["周日", "周一", "周二", "周三", "周四", "周五", "周六"][
@@ -42,6 +46,20 @@ export function Topbar({
         </p>
       </div>
       <div className="topbar-actions">
+        <button
+          type="button"
+          className={`danmaku-trigger ${danmakuEnabled ? "active" : ""}`}
+          onClick={onOpenDanmaku}
+          aria-label="弹幕提醒设置"
+          title={
+            danmakuEnabled
+              ? "弹幕提醒已开启 · 点击设置"
+              : "弹幕提醒已关闭 · 点击设置"
+          }
+        >
+          <MessageSquareText size={17} aria-hidden="true" />
+          <span>弹幕</span>
+        </button>
         <label className={`search-box ${query ? "has-query" : ""}`}>
           <Search size={17} strokeWidth={1.8} aria-hidden="true" />
           <span className="sr-only">搜索当前视图中的任务</span>

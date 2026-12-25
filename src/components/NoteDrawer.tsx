@@ -12,17 +12,24 @@ import {
 import { useCallback, useEffect, useRef, useState } from "react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
-import type { Task, TaskList } from "../domain/todo";
+import type { Task, TaskList, TaskResourceKind } from "../domain/todo";
 import { useTaskNote } from "../hooks/useTaskNote";
 import { StorageLocationDialog } from "./StorageLocationDialog";
+import { TaskResourceButtons } from "./TaskResourceButtons";
 
 interface NoteDrawerProps {
   task: Task;
   list: TaskList | null;
   onClose: () => void;
+  onOpenResource: (task: Task, kind: TaskResourceKind) => void;
 }
 
-export function NoteDrawer({ task, list, onClose }: NoteDrawerProps) {
+export function NoteDrawer({
+  task,
+  list,
+  onClose,
+  onOpenResource,
+}: NoteDrawerProps) {
   const [mode, setMode] = useState<"edit" | "preview">("edit");
   const [locationOpen, setLocationOpen] = useState(false);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
@@ -150,6 +157,12 @@ export function NoteDrawer({ task, list, onClose }: NoteDrawerProps) {
             <X size={19} aria-hidden="true" />
           </button>
         </header>
+
+        <TaskResourceButtons
+          task={task}
+          onOpen={onOpenResource}
+          className="note-resources"
+        />
 
         <div className="note-toolbar">
           <div className="note-mode-tabs" aria-label="记录显示方式">

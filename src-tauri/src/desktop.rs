@@ -1,7 +1,7 @@
 use std::time::Duration;
 
 use tauri::{
-    AppHandle, Emitter, Manager,
+    AppHandle, Emitter, Manager, WebviewUrl, WebviewWindowBuilder,
     image::Image,
     menu::{Menu, MenuItem, PredefinedMenuItem},
     tray::TrayIconBuilder,
@@ -10,6 +10,58 @@ use tauri::{
 use crate::{domain::Task, state::AppState};
 
 const TRAY_ID: &str = "day-by-day-tray";
+const OVERLAY_WINDOW_LABEL: &str = "danmaku";
+
+/// Creates the click-through, always-on-top window that draws danmaku across
+/// the whole primary screen. It stays transparent whenever there is no message.
+pub fn create_overlay_window(app: &AppHandle) {
+    if app.get_webview_window(OVERLAY_WINDOW_LABEL).is_some() {
+        return;
+    }
+    let monitor = app.primary_monitor().ok().flatten().or_else(|| {
+        app.available_monitors()
+            .ok()
+            .and_then(|mut list| list.drain(..).next())
+    });
+    let (x, y, width, height) = match monitor {
+        Some(monitor) => {
+            let scale = monitor.scale_factor();
+            let position = monitor.position().to_logical::<f64>(scale);
+            let size = monitor.size().to_logical::<f64>(scale);
+            (position.x, position.y, size.width, size.height)
+        }
+        None => (0.0, 0.0, 1440.0, 900.0),
+    };
+    let built = WebviewWindowBuilder::new(
+        app,
+        OVERLAY_WINDOW_LABEL,
+        WebviewUrl::App("danmaku.html".into()),
+    )
+    .title("Day by Day · 弹幕")
+    .inner_size(width, height)
+    .position(x, y)
+    .decorations(false)
+    .transparent(true)
+    .always_on_top(true)
+    .skip_taskbar(true)
+    .shadow(false)
+    .resizable(false)
+    .maximizable(false)
+    .minimizable(false)
+    .closable(false)
+    .focused(false)
+    .visible_on_all_workspaces(true)
+    .visible(true)
+    .build();
+    match built {
+        Ok(window) => {
+            if let Err(error) = window.set_ignore_cursor_events(true) {
+                tracing::warn!(%error, "failed to make danmaku window click-through");
+            }
+        }
+        Err(error) => tracing::error!(%error, "failed to create fullscreen danmaku window"),
+    }
+}
 
 pub fn start(app: AppHandle) {
     if let Err(error) = create_tray(&app) {

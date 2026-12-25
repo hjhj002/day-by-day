@@ -3,6 +3,7 @@ import {
   Check,
   CheckCircle2,
   NotebookPen,
+  Pencil,
   RotateCcw,
   Sparkles,
   Trash2,
@@ -19,6 +20,7 @@ interface CompletedWorkspaceProps {
   completedToday: number;
   onOpenTask: (taskId: string) => void;
   onRestoreTask: (task: Task) => void;
+  onEditTask: (task: Task) => void;
   onDeleteTask: (task: Task) => void;
 }
 
@@ -29,6 +31,7 @@ function CompletedCard({
   index,
   onOpen,
   onRestore,
+  onEdit,
   onDelete,
 }: {
   task: Task;
@@ -37,6 +40,7 @@ function CompletedCard({
   index: number;
   onOpen: () => void;
   onRestore: () => void;
+  onEdit: () => void;
   onDelete: () => void;
 }) {
   return (
@@ -77,6 +81,14 @@ function CompletedCard({
         </button>
         <button
           type="button"
+          onClick={onEdit}
+          aria-label={`编辑任务「${task.title}」`}
+          title="编辑"
+        >
+          <Pencil size={14} aria-hidden="true" />
+        </button>
+        <button
+          type="button"
           onClick={onDelete}
           aria-label={`删除任务「${task.title}」`}
           title="删除"
@@ -97,6 +109,7 @@ export function CompletedWorkspace({
   completedToday,
   onOpenTask,
   onRestoreTask,
+  onEditTask,
   onDeleteTask,
 }: CompletedWorkspaceProps) {
   const today = tasks.filter((task) => task.when === "today");
@@ -161,6 +174,7 @@ export function CompletedWorkspace({
                         index={index}
                         onOpen={() => onOpenTask(task.id)}
                         onRestore={() => onRestoreTask(task)}
+                        onEdit={() => onEditTask(task)}
                         onDelete={() => onDeleteTask(task)}
                       />
                     ))}
@@ -183,6 +197,7 @@ export function CompletedWorkspace({
                         index={index + today.length}
                         onOpen={() => onOpenTask(task.id)}
                         onRestore={() => onRestoreTask(task)}
+                        onEdit={() => onEditTask(task)}
                         onDelete={() => onDeleteTask(task)}
                       />
                     ))}

@@ -82,6 +82,9 @@ pub struct Task {
     pub priority: Priority,
     pub time: Option<String>,
     pub end_time: Option<String>,
+    pub folder_path: Option<String>,
+    pub app_target: Option<String>,
+    pub website_url: Option<String>,
     pub steps: Vec<TaskStep>,
 }
 
@@ -112,10 +115,54 @@ pub struct CreateTaskRequest {
     pub time: Option<String>,
     pub end_time: Option<String>,
     pub note: Option<String>,
+    #[serde(default)]
+    pub folder_path: Option<String>,
+    #[serde(default)]
+    pub app_target: Option<String>,
+    #[serde(default)]
+    pub website_url: Option<String>,
+    #[serde(default)]
+    pub create_folder: bool,
 }
 
 fn default_priority() -> Priority {
     Priority::Medium
+}
+
+#[derive(Debug, Clone, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct UpdateTaskRequest {
+    pub task_id: Uuid,
+    pub title: String,
+    pub list_id: Uuid,
+    #[serde(rename = "when")]
+    pub when_kind: WhenKind,
+    #[serde(default = "default_priority")]
+    pub priority: Priority,
+    pub time: Option<String>,
+    pub end_time: Option<String>,
+    #[serde(default)]
+    pub folder_path: Option<String>,
+    #[serde(default)]
+    pub app_target: Option<String>,
+    #[serde(default)]
+    pub website_url: Option<String>,
+    #[serde(default)]
+    pub create_folder: bool,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct OpenTaskResourceRequest {
+    pub task_id: Uuid,
+    pub kind: String,
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ApplicationInfo {
+    pub name: String,
+    pub path: String,
 }
 
 #[derive(Debug, Clone, Deserialize)]

@@ -20,7 +20,17 @@ export interface Task {
   priority: Priority;
   time: string | null;
   endTime: string | null;
+  folderPath: string | null;
+  appTarget: string | null;
+  websiteUrl: string | null;
   steps: TaskStep[];
+}
+
+export type TaskResourceKind = "folder" | "app" | "website";
+
+export interface ApplicationInfo {
+  name: string;
+  path: string;
 }
 
 export interface TaskList {
@@ -42,11 +52,29 @@ export interface CreateTaskInput {
   time: string | null;
   endTime: string | null;
   note: string | null;
+  folderPath: string | null;
+  appTarget: string | null;
+  websiteUrl: string | null;
+  createFolder: boolean;
 }
 
 export interface CreateListInput {
   name: string;
   color: string;
+}
+
+export interface UpdateTaskInput {
+  taskId: string;
+  title: string;
+  listId: string;
+  when: When;
+  priority: Priority;
+  time: string | null;
+  endTime: string | null;
+  folderPath: string | null;
+  appTarget: string | null;
+  websiteUrl: string | null;
+  createFolder: boolean;
 }
 
 export interface TaskNote {
@@ -82,6 +110,11 @@ export const EMPTY_BOARD: BoardState = {
   tasks: [],
   lists: [],
 };
+
+export const TIME_OPTIONS = Array.from({ length: 96 }, (_, index) => {
+  const minutes = index * 15;
+  return `${String(Math.floor(minutes / 60)).padStart(2, "0")}:${String(minutes % 60).padStart(2, "0")}`;
+});
 
 export const LIST_COLORS = [
   "#78e5ad",

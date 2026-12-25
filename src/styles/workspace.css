@@ -2905,6 +2905,7 @@ button:disabled {
   opacity: 0.78;
 }
 
+.task-edit,
 .task-delete {
   display: grid;
   place-items: center;
@@ -2919,6 +2920,13 @@ button:disabled {
     color 180ms ease,
     background-color 180ms ease,
     opacity 180ms ease;
+}
+
+.task-edit:hover,
+.task-edit:focus-visible {
+  color: var(--accent-bright);
+  background: rgba(124, 231, 174, 0.08);
+  opacity: 1;
 }
 
 .task-delete:hover,
@@ -3894,6 +3902,7 @@ button:disabled {
     height: 42px;
   }
 
+  .task-edit,
   .task-delete {
     flex-basis: 38px;
     width: 38px;
@@ -4178,6 +4187,93 @@ button:disabled {
   margin-top: 1px;
 }
 
+.edit-task-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px 14px;
+  margin-top: 20px;
+}
+
+.edit-task-grid > label,
+.edit-task-field {
+  display: block;
+  min-width: 0;
+}
+
+.edit-task-grid > label > span,
+.edit-task-field > span {
+  display: block;
+  margin-bottom: 8px;
+  color: var(--text-soft);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.5;
+}
+
+.edit-task-grid select {
+  width: 100%;
+  height: 44px;
+  padding: 0 12px;
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 560;
+  background: rgba(4, 13, 9, 0.46);
+  border: 1px solid var(--line);
+  border-radius: 11px;
+  outline: 0;
+  color-scheme: dark;
+}
+
+.edit-task-grid select:focus {
+  border-color: rgba(124, 231, 174, 0.6);
+  box-shadow: 0 0 0 2px rgba(124, 231, 174, 0.12);
+}
+
+.edit-task-grid select:disabled {
+  opacity: 0.55;
+}
+
+.edit-task-time {
+  display: flex;
+  align-items: center;
+  height: 44px;
+  padding: 0 6px 0 11px;
+  gap: 6px;
+  color: var(--text-soft);
+  background: rgba(4, 13, 9, 0.46);
+  border: 1px solid var(--line);
+  border-radius: 11px;
+}
+
+.edit-task-time > svg {
+  flex: 0 0 auto;
+  color: var(--accent);
+}
+
+.edit-task-time > span {
+  flex: 0 0 auto;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.edit-task-grid .edit-task-time select {
+  flex: 1;
+  min-width: 0;
+  height: 32px;
+  padding: 0 4px;
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+}
+
+.edit-task-grid .edit-task-time select:focus {
+  border-color: transparent;
+  box-shadow: none;
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+  border-radius: 7px;
+}
+
 .storage-actions {
   display: flex;
   justify-content: flex-end;
@@ -4292,6 +4388,613 @@ button:disabled {
   }
 
   .due-actions {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 560px) {
+  .edit-task-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .edit-task-grid select {
+    height: 48px;
+    font-size: 16px;
+  }
+
+  .app-picker button {
+    height: 48px;
+  }
+
+  .edit-task-time {
+    height: 48px;
+  }
+
+  .edit-task-grid .edit-task-time select {
+    height: 36px;
+    font-size: 16px;
+  }
+}
+
+/* Task resource associations: folder, app and website shortcuts. */
+.task-resources {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.task-resources button {
+  display: inline-flex;
+  align-items: center;
+  max-width: 100%;
+  height: 32px;
+  padding: 0 12px;
+  gap: 6px;
+  overflow: hidden;
+  color: var(--text-soft);
+  font-size: 12px;
+  font-weight: 590;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  background: rgba(255, 255, 255, 0.045);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  transition:
+    color 180ms ease,
+    border-color 180ms ease,
+    background-color 180ms ease;
+}
+
+.task-resources button:hover,
+.task-resources button:focus-visible {
+  color: var(--accent-bright);
+  background: rgba(124, 231, 174, 0.08);
+  border-color: rgba(124, 231, 174, 0.4);
+}
+
+.focus-resources {
+  margin-top: 14px;
+}
+
+.note-resources {
+  flex: 0 0 auto;
+  padding: 0 26px 14px;
+}
+
+.edit-task-resources {
+  padding-top: 18px;
+  margin-top: 22px;
+  border-top: 1px solid var(--line);
+}
+
+.edit-task-section-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  margin-bottom: 14px;
+  gap: 10px;
+}
+
+.edit-task-section-head > span {
+  color: var(--text-soft);
+  font-size: 12px;
+  font-weight: 650;
+  letter-spacing: 0.02em;
+}
+
+.edit-task-section-head small {
+  color: var(--muted);
+  font-size: 11.5px;
+  text-align: right;
+}
+
+.edit-task-resources .edit-task-field > span {
+  display: block;
+  margin-bottom: 8px;
+  color: var(--text-soft);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.5;
+}
+
+.edit-task-checkbox {
+  display: inline-flex;
+  align-items: center;
+  margin-top: 10px;
+  gap: 8px;
+  color: var(--muted);
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.edit-task-checkbox input {
+  width: 15px;
+  height: 15px;
+  margin: 0;
+  accent-color: var(--accent);
+  cursor: pointer;
+}
+
+.edit-task-grid-tight {
+  margin-top: 16px;
+}
+
+.edit-task-grid input {
+  width: 100%;
+  height: 44px;
+  padding: 0 12px;
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 500;
+  background: rgba(4, 13, 9, 0.46);
+  border: 1px solid var(--line);
+  border-radius: 11px;
+  outline: 0;
+}
+
+.edit-task-grid input:focus {
+  border-color: rgba(124, 231, 174, 0.6);
+  box-shadow: 0 0 0 2px rgba(124, 231, 174, 0.12);
+}
+
+.edit-task-grid input::placeholder {
+  color: var(--muted);
+}
+
+.edit-task-grid input:disabled {
+  opacity: 0.55;
+}
+
+.task-resource-hint {
+  color: var(--accent);
+  opacity: 0.86;
+}
+
+.app-picker {
+  display: flex;
+  align-items: stretch;
+  gap: 8px;
+}
+
+.app-picker select {
+  flex: 1;
+  min-width: 0;
+}
+
+.app-picker button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  height: 44px;
+  padding: 0 12px;
+  color: var(--text-soft);
+  font-size: 12px;
+  font-weight: 580;
+  white-space: nowrap;
+  background: rgba(255, 255, 255, 0.055);
+  border: 0;
+  border-radius: 11px;
+}
+
+.app-picker button:hover:not(:disabled) {
+  color: var(--text);
+  background: rgba(255, 255, 255, 0.085);
+}
+
+.composer-resources-toggle {
+  display: inline-flex;
+  align-items: center;
+  height: 32px;
+  padding: 0 10px;
+  gap: 5px;
+  color: var(--muted);
+  font-size: 12px;
+  background: rgba(4, 14, 10, 0.28);
+  border: 0;
+  border-radius: 9px;
+  transition:
+    color 180ms ease,
+    background-color 180ms ease;
+}
+
+.composer-resources-toggle:hover {
+  color: var(--text);
+}
+
+.composer-resources-toggle.active {
+  color: var(--accent-bright);
+  background: rgba(124, 231, 174, 0.14);
+}
+
+.composer-resources {
+  padding: 14px 15px 16px;
+  margin-top: 12px;
+  background: rgba(4, 14, 10, 0.24);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+}
+
+.composer-resources .edit-task-field > span {
+  display: block;
+  margin-bottom: 8px;
+  color: var(--text-soft);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.5;
+}
+
+/* The fullscreen danmaku window must stay fully transparent behind messages. */
+html.danmaku-window,
+html.danmaku-window body {
+  background: transparent !important;
+  overflow: hidden;
+}
+
+html.danmaku-window body {
+  pointer-events: none;
+}
+
+html.danmaku-window #root {
+  width: 100vw;
+  height: 100vh;
+}
+
+/* Danmaku reminders: flying messages and the settings dialog. */
+.danmaku-trigger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 44px;
+  padding: 0 14px;
+  gap: 7px;
+  color: var(--text-soft);
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  transition:
+    color 180ms ease,
+    background-color 180ms ease,
+    border-color 180ms ease;
+}
+
+.danmaku-trigger:hover {
+  color: var(--text);
+  background: rgba(255, 255, 255, 0.07);
+}
+
+.danmaku-trigger.active {
+  color: var(--accent-bright);
+  background: rgba(124, 231, 174, 0.08);
+  border-color: rgba(124, 231, 174, 0.28);
+}
+
+.danmaku-layer {
+  position: fixed;
+  z-index: 70;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.danmaku-item {
+  position: absolute;
+  left: 0;
+  display: inline-flex;
+  align-items: center;
+  font-size: calc(20px * var(--danmaku-scale, 1));
+  line-height: 1.35;
+  white-space: nowrap;
+  will-change: transform;
+  animation-name: danmaku-fly;
+  animation-timing-function: linear;
+  animation-fill-mode: forwards;
+}
+
+@keyframes danmaku-fly {
+  from {
+    transform: translate3d(100vw, 0, 0);
+  }
+  to {
+    transform: translate3d(-110%, 0, 0);
+  }
+}
+
+.danmaku-item.danmaku-classic,
+.danmaku-sample.danmaku-classic {
+  color: #ffffff;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  text-shadow:
+    0 1px 2px rgba(0, 0, 0, 0.85),
+    0 0 8px rgba(0, 0, 0, 0.6);
+}
+
+.danmaku-item.danmaku-neon,
+.danmaku-sample.danmaku-neon {
+  color: #c8fbff;
+  font-weight: 800;
+  letter-spacing: 0.03em;
+  text-shadow:
+    0 0 6px rgba(94, 234, 255, 0.95),
+    0 0 16px rgba(94, 234, 255, 0.65),
+    0 0 30px rgba(255, 110, 210, 0.5);
+}
+
+.danmaku-item.danmaku-bubble,
+.danmaku-sample.danmaku-bubble {
+  color: var(--accent-bright);
+  font-weight: 650;
+  background: rgba(12, 34, 26, 0.78);
+  border: 1px solid rgba(124, 231, 174, 0.42);
+  border-radius: 999px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.32);
+}
+
+.danmaku-item.danmaku-bubble {
+  padding: 7px 16px;
+  backdrop-filter: blur(6px);
+}
+
+.danmaku-item.danmaku-retro,
+.danmaku-sample.danmaku-retro {
+  color: #8bffb8;
+  font-family: "SFMono-Regular", Consolas, monospace;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  background: rgba(2, 12, 6, 0.82);
+  border: 1px solid rgba(124, 231, 174, 0.3);
+  border-left: 3px solid #7cffb2;
+  border-radius: 6px;
+}
+
+.danmaku-item.danmaku-retro {
+  padding: 6px 14px;
+  font-size: calc(17px * var(--danmaku-scale, 1));
+}
+
+.danmaku-toggle {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 16px;
+  margin-top: 18px;
+  gap: 14px;
+  background: rgba(255, 255, 255, 0.035);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  cursor: pointer;
+}
+
+.danmaku-toggle-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.danmaku-toggle-copy strong {
+  font-size: 13.5px;
+  font-weight: 630;
+}
+
+.danmaku-toggle-copy small {
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.danmaku-toggle input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.danmaku-switch {
+  position: relative;
+  flex: 0 0 44px;
+  width: 44px;
+  height: 26px;
+  background: rgba(255, 255, 255, 0.12);
+  border-radius: 999px;
+  transition: background-color 180ms ease;
+}
+
+.danmaku-switch::after {
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 20px;
+  height: 20px;
+  background: #f3f8f4;
+  border-radius: 50%;
+  transition: transform 200ms var(--ease);
+  content: "";
+}
+
+.danmaku-toggle input:checked + .danmaku-switch {
+  background: var(--accent);
+}
+
+.danmaku-toggle input:checked + .danmaku-switch::after {
+  transform: translateX(18px);
+}
+
+.danmaku-toggle input:focus-visible + .danmaku-switch {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.danmaku-section-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  margin-top: 20px;
+  gap: 10px;
+}
+
+.danmaku-section-head > span {
+  color: var(--text-soft);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.danmaku-section-head small {
+  color: var(--muted);
+  font-size: 11.5px;
+}
+
+.danmaku-style-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  margin-top: 10px;
+  gap: 10px;
+}
+
+.danmaku-style-card {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  min-width: 0;
+  padding: 12px 13px 11px;
+  gap: 6px;
+  text-align: left;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  transition:
+    border-color 180ms ease,
+    background-color 180ms ease;
+}
+
+.danmaku-style-card:hover {
+  background: rgba(255, 255, 255, 0.055);
+}
+
+.danmaku-style-card.active {
+  background: rgba(124, 231, 174, 0.08);
+  border-color: rgba(124, 231, 174, 0.55);
+  box-shadow: 0 0 0 2px rgba(124, 231, 174, 0.12);
+}
+
+.danmaku-style-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.danmaku-style-top strong {
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 640;
+}
+
+.danmaku-style-top i {
+  display: grid;
+  place-items: center;
+  flex: 0 0 18px;
+  width: 18px;
+  height: 18px;
+  color: var(--accent-ink);
+  font-style: normal;
+  background: var(--accent);
+  border-radius: 50%;
+  opacity: 0;
+  transition: opacity 160ms ease;
+}
+
+.danmaku-style-card.active .danmaku-style-top i {
+  opacity: 1;
+}
+
+.danmaku-style-desc {
+  color: var(--muted);
+  font-size: 11.5px;
+  line-height: 1.55;
+}
+
+.danmaku-sample {
+  display: inline-block;
+  align-self: flex-start;
+  max-width: 100%;
+  padding: 4px 0;
+  overflow: hidden;
+  font-size: 13px;
+  line-height: 1.4;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.danmaku-sample.danmaku-bubble {
+  padding: 5px 12px;
+}
+
+.danmaku-sample.danmaku-retro {
+  padding: 4px 10px;
+  font-size: 12px;
+}
+
+.danmaku-pace {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin-top: 10px;
+  gap: 8px;
+}
+
+.danmaku-pace button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 9px 6px;
+  gap: 2px;
+  color: var(--text-soft);
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  transition:
+    border-color 180ms ease,
+    background-color 180ms ease;
+}
+
+.danmaku-pace button strong {
+  font-size: 12.5px;
+  font-weight: 620;
+}
+
+.danmaku-pace button small {
+  color: var(--muted);
+  font-size: 10.5px;
+}
+
+.danmaku-pace button.active {
+  color: var(--accent-bright);
+  background: rgba(124, 231, 174, 0.09);
+  border-color: rgba(124, 231, 174, 0.5);
+}
+
+.danmaku-pace button.active small {
+  color: var(--text-soft);
+}
+
+.danmaku-actions .danmaku-preview {
+  margin-right: auto;
+}
+
+@media (max-width: 720px) {
+  .danmaku-trigger span {
+    display: none;
+  }
+
+  .danmaku-trigger {
+    padding: 0 12px;
+  }
+
+  .danmaku-style-grid {
     grid-template-columns: 1fr;
   }
 }
