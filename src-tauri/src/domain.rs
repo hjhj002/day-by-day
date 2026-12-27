@@ -1,3 +1,4 @@
+use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
@@ -94,6 +95,7 @@ pub struct Task {
     #[serde(rename = "when")]
     pub when_kind: WhenKind,
     pub completed: bool,
+    pub completed_at: Option<DateTime<Utc>>,
     pub priority: Priority,
     pub time: Option<String>,
     pub end_time: Option<String>,
@@ -211,6 +213,34 @@ pub struct GetTaskNoteRequest {
 pub struct SaveTaskNoteRequest {
     pub task_id: Uuid,
     pub content: String,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SaveTaskImageRequest {
+    pub task_id: Uuid,
+    pub mime: String,
+    pub data_base64: String,
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SaveTaskImageResult {
+    pub name: String,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct GetTaskImageRequest {
+    pub task_id: Uuid,
+    pub name: String,
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct TaskImage {
+    pub mime: String,
+    pub data_base64: String,
 }
 
 #[derive(Debug, Clone, Serialize)]

@@ -3591,6 +3591,114 @@ button:disabled {
   border-radius: 8px;
 }
 
+/* 记录里的图片：粘贴 / 插入与预览 */
+.note-toolbar-left {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.note-insert-image {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  color: var(--muted);
+  background: rgba(255, 255, 255, 0.035);
+  border: 0;
+  border-radius: 10px;
+  cursor: pointer;
+  transition:
+    color 180ms ease,
+    background-color 180ms ease;
+}
+
+.note-insert-image:hover {
+  color: var(--accent);
+  background: rgba(255, 255, 255, 0.07);
+}
+
+.note-insert-image:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.note-image-file-input {
+  display: none;
+}
+
+.note-image {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  margin: 12px 0;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.03);
+}
+
+.note-image-fallback {
+  display: inline-flex;
+  align-items: center;
+  padding: 14px 18px;
+  margin: 12px 0;
+  gap: 8px;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.4;
+  background: rgba(255, 255, 255, 0.025);
+  border: 1px dashed var(--line-strong);
+  border-radius: 12px;
+}
+
+.note-image-fallback.loading svg {
+  color: var(--accent);
+}
+
+.note-image-fallback.missing {
+  color: var(--warm);
+}
+
+.note-image-error {
+  display: flex;
+  align-items: center;
+  flex: 0 0 auto;
+  padding: 9px 24px;
+  gap: 8px;
+  color: var(--warm);
+  font-size: 12px;
+  line-height: 1.5;
+  background: rgba(239, 197, 111, 0.08);
+  border-top: 1px solid rgba(239, 197, 111, 0.12);
+}
+
+.note-image-error span {
+  flex: 1;
+}
+
+.note-image-error button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  color: var(--warm);
+  background: transparent;
+  border: 0;
+  border-radius: 7px;
+  cursor: pointer;
+}
+
+.note-image-error button:hover {
+  background: rgba(239, 197, 111, 0.12);
+}
+
+.note-image-error-window {
+  border-top: 0;
+  border-bottom: 1px solid rgba(239, 197, 111, 0.12);
+}
+
 .note-footer {
   display: flex;
   align-items: center;
@@ -5341,6 +5449,11 @@ html.danmaku-window #root {
   align-items: center;
   flex: 0 0 auto;
   gap: 8px;
+}
+
+.note-window-actions .note-insert-image {
+  width: 38px;
+  height: 38px;
 }
 
 .note-window-close {

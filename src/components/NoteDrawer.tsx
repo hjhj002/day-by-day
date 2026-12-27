@@ -5,6 +5,7 @@ import {
   Eye,
   FileText,
   FolderOpen,
+  ImagePlus,
   LoaderCircle,
   PencilLine,
   PictureInPicture2,
@@ -12,11 +13,16 @@ import {
   X,
 } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
-import ReactMarkdown from "react-markdown";
-import remarkGfm from "remark-gfm";
+import type { ClipboardEvent } from "react";
 import type { Task, TaskList, TaskResource } from "../domain/todo";
 import { useTaskNote } from "../hooks/useTaskNote";
 import { todoApi } from "../services/todoApi";
+import {
+  findPastedImageFile,
+  ImageInsertButton,
+  insertImageSnippet,
+  MarkdownNotePreview,
+} from "./NoteImages";
 import { StorageLocationDialog } from "./StorageLocationDialog";
 import { TaskResourceButtons } from "./TaskResourceButtons";
 
@@ -27,23 +33,6 @@ interface NoteDrawerProps {
   list: TaskList | null;
   onClose: () => void;
   onOpenResource: (task: Task, resource: TaskResource) => void;
-}
-
-function MarkdownPreview({ content }: { content: string }) {
-  if (!content.trim()) {
-    return (
-      <div className="note-preview-empty">
-        <span className="empty-icon" aria-hidden="true">
-          <FileText size={24} strokeWidth={1.6} />
-        </span>
-        <h3>这页记录还是一张白纸</h3>
-        <p>在左边写下第一条 Markdown，这里会实时渲染出来。</p>
-      </div>
-    );
-  }
-  return (
-    <ReactMarkdown remarkPlugins={[remarkGfm]}>{content}</ReactMarkdown>
-  );
 }
 
 export function NoteDrawer({
@@ -60,11 +49,33 @@ export function NoteDrawer({
     filePath,
     phase,
     error,
+    imageError,
     dirty,
     updateContent,
     saveCurrent,
     reload,
+    attachImage,
+    clearImageError,
   } = useTaskNote(task.id);
+
+  const insertImageFile = useCallback(
+    async (file: File) => {
+      const snippet = await attachImage(file);
+      if (!snippet) return;
+      insertImageSnippet(textareaRef.current, snippet, content, updateContent);
+    },
+    [attachImage, content, updateContent],
+  );
+
+  const handlePaste = useCallback(
+    (event: ClipboardEvent<HTMLTextAreaElement>) => {
+      const file = findPastedImageFile(event);
+      if (!file) return;
+      event.preventDefault();
+      void insertImageFile(file);
+    },
+    [insertImageFile],
+  );
 
   useEffect(() => {
     setMode("split");
@@ -203,40 +214,60 @@ export function NoteDrawer({
           />
 
           <div className="note-toolbar">
-            <div className="note-mode-tabs" aria-label="记录显示方式">
-              <button
-                type="button"
-                className={mode === "split" ? "active" : ""}
-                aria-pressed={mode === "split"}
-                onClick={() => setMode("split")}
-              >
-                <Columns2 size={15} aria-hidden="true" />
-                分屏
-              </button>
-              <button
-                type="button"
-                className={mode === "edit" ? "active" : ""}
-                aria-pressed={mode === "edit"}
-                onClick={() => setMode("edit")}
-              >
-                <PencilLine size={15} aria-hidden="true" />
-                编辑
-              </button>
-              <button
-                type="button"
-                className={mode === "preview" ? "active" : ""}
-                aria-pressed={mode === "preview"}
-                onClick={() => setMode("preview")}
-              >
-                <Eye size={15} aria-hidden="true" />
-                预览
-              </button>
+            <div className="note-toolbar-left">
+              <div className="note-mode-tabs" aria-label="记录显示方式">
+                <button
+                  type="button"
+                  className={mode === "split" ? "active" : ""}
+                  aria-pressed={mode === "split"}
+                  onClick={() => setMode("split")}
+                >
+                  <Columns2 size={15} aria-hidden="true" />
+                  分屏
+                </button>
+                <button
+                  type="button"
+                  className={mode === "edit" ? "active" : ""}
+                  aria-pressed={mode === "edit"}
+                  onClick={() => setMode("edit")}
+                >
+                  <PencilLine size={15} aria-hidden="true" />
+                  编辑
+                </button>
+                <button
+                  type="button"
+                  className={mode === "preview" ? "active" : ""}
+                  aria-pressed={mode === "preview"}
+                  onClick={() => setMode("preview")}
+                >
+                  <Eye size={15} aria-hidden="true" />
+                  预览
+                </button>
+              </div>
+              <ImageInsertButton
+                onPickFile={(file) => void insertImageFile(file)}
+                disabled={loading || saving}
+              />
             </div>
             <span className="note-format">
               <FileText size={14} aria-hidden="true" />
               note.md
             </span>
           </div>
+
+          {imageError ? (
+            <div className="note-image-error" role="alert">
+              <ImagePlus size={14} aria-hidden="true" />
+              <span>{imageError}</span>
+              <button
+                type="button"
+                onClick={clearImageError}
+                aria-label="关闭图片提示"
+              >
+                <X size={13} aria-hidden="true" />
+              </button>
+            </div>
+          ) : null}
 
           <div className={`note-body note-body-${mode}`}>
             {loading ? (
@@ -267,14 +298,15 @@ export function NoteDrawer({
                     className="note-editor"
                     value={content}
                     onChange={(event) => updateContent(event.target.value)}
-                    placeholder={`从这里开始记录「${task.title}」…\n\n支持 Markdown：# 标题、- 列表、- [ ] 待办、> 引用、\`代码\`、表格与链接。`}
+                    onPaste={handlePaste}
+                    placeholder={`从这里开始记录「${task.title}」…\n\n支持 Markdown：# 标题、- 列表、- [ ] 待办、> 引用、\`代码\`、表格与链接。\n也可以直接粘贴图片。`}
                     aria-label={`${task.title}的 Markdown 记录`}
                     spellCheck="false"
                   />
                 ) : null}
                 {mode !== "edit" ? (
                   <article className="markdown-body note-live-preview">
-                    <MarkdownPreview content={content} />
+                    <MarkdownNotePreview content={content} taskId={task.id} />
                   </article>
                 ) : null}
               </>

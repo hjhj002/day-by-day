@@ -5,17 +5,23 @@ import {
   Columns2,
   Eye,
   FileText,
+  ImagePlus,
   LoaderCircle,
   PencilLine,
   Save,
   X,
 } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
-import ReactMarkdown from "react-markdown";
-import remarkGfm from "remark-gfm";
+import type { ClipboardEvent } from "react";
 import type { Task } from "../domain/todo";
 import { useTaskNote } from "../hooks/useTaskNote";
 import { todoApi } from "../services/todoApi";
+import {
+  findPastedImageFile,
+  ImageInsertButton,
+  insertImageSnippet,
+  MarkdownNotePreview,
+} from "./NoteImages";
 
 type NoteMode = "split" | "edit" | "preview";
 
@@ -46,11 +52,33 @@ export function NoteWindow() {
     filePath,
     phase,
     error,
+    imageError,
     dirty,
     updateContent,
     saveCurrent,
     reload,
+    attachImage,
+    clearImageError,
   } = useTaskNote(taskId);
+
+  const insertImageFile = useCallback(
+    async (file: File) => {
+      const snippet = await attachImage(file);
+      if (!snippet) return;
+      insertImageSnippet(textareaRef.current, snippet, content, updateContent);
+    },
+    [attachImage, content, updateContent],
+  );
+
+  const handlePaste = useCallback(
+    (event: ClipboardEvent<HTMLTextAreaElement>) => {
+      const file = findPastedImageFile(event);
+      if (!file) return;
+      event.preventDefault();
+      void insertImageFile(file);
+    },
+    [insertImageFile],
+  );
 
   const dirtyRef = useRef(dirty);
   dirtyRef.current = dirty;
@@ -224,6 +252,10 @@ export function NoteWindow() {
           </button>
         </div>
         <div className="note-window-actions">
+          <ImageInsertButton
+            onPickFile={(file) => void insertImageFile(file)}
+            disabled={loading || saving}
+          />
           <button
             type="button"
             className="note-save"
@@ -260,6 +292,20 @@ export function NoteWindow() {
         </div>
       ) : null}
 
+      {imageError ? (
+        <div className="note-image-error note-image-error-window" role="alert">
+          <ImagePlus size={14} aria-hidden="true" />
+          <span>{imageError}</span>
+          <button
+            type="button"
+            onClick={clearImageError}
+            aria-label="关闭图片提示"
+          >
+            <X size={13} aria-hidden="true" />
+          </button>
+        </div>
+      ) : null}
+
       {missing ? (
         <div className="note-window-missing" role="alert">
           <span className="empty-icon" aria-hidden="true">
@@ -281,10 +327,11 @@ export function NoteWindow() {
               className="note-editor note-window-editor"
               value={content}
               onChange={(event) => updateContent(event.target.value)}
+              onPaste={handlePaste}
               placeholder={
                 task
-                  ? `从这里开始记录「${task.title}」…\n\n支持 Markdown：# 标题、- 列表、- [ ] 待办、> 引用、\`代码\`、表格与链接。`
-                  : "支持 Markdown：# 标题、- 列表、- [ ] 待办、> 引用、代码、表格与链接。"
+                  ? `从这里开始记录「${task.title}」…\n\n支持 Markdown：# 标题、- 列表、- [ ] 待办、> 引用、\`代码\`、表格与链接。\n也可以直接粘贴图片。`
+                  : "支持 Markdown：# 标题、- 列表、- [ ] 待办、> 引用、代码、表格与链接。也可以直接粘贴图片。"
               }
               aria-label="Markdown 编辑器"
               spellCheck="false"
@@ -293,9 +340,7 @@ export function NoteWindow() {
           {mode !== "edit" ? (
             <article className="markdown-body note-window-preview">
               {content.trim() ? (
-                <ReactMarkdown remarkPlugins={[remarkGfm]}>
-                  {content}
-                </ReactMarkdown>
+                <MarkdownNotePreview content={content} taskId={taskId ?? ""} />
               ) : (
                 <div className="note-preview-empty">
                   <span className="empty-icon" aria-hidden="true">

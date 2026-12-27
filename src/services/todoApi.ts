@@ -172,6 +172,32 @@ export const todoApi = {
     });
   },
 
+  saveTaskImage(
+    taskId: string,
+    dataBase64: string,
+    mime: string,
+  ): Promise<{ name: string }> {
+    if (isTauriRuntime()) {
+      return nativeInvoke("save_task_image", {
+        input: { taskId, mime, dataBase64 },
+      });
+    }
+    return request(`/tasks/${taskId}/images`, {
+      method: "POST",
+      body: JSON.stringify({ mime, dataBase64 }),
+    });
+  },
+
+  getTaskImage(
+    taskId: string,
+    name: string,
+  ): Promise<{ mime: string; dataBase64: string }> {
+    if (isTauriRuntime()) {
+      return nativeInvoke("get_task_image", { input: { taskId, name } });
+    }
+    return request(`/tasks/${taskId}/images/${encodeURIComponent(name)}`);
+  },
+
   getStorageSettings(): Promise<StorageSettings> {
     if (isTauriRuntime()) return nativeInvoke("get_storage_settings");
     return request("/settings/storage");

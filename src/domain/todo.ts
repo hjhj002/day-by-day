@@ -30,11 +30,28 @@ export interface Task {
   listId: string;
   when: When;
   completed: boolean;
+  completedAt: string | null;
   priority: Priority;
   time: string | null;
   endTime: string | null;
   resources: TaskResource[];
   steps: TaskStep[];
+}
+
+/** 本地时区的日期键，形如 2026-12-28。 */
+export function localDateKey(date: Date): string {
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+  return `${date.getFullYear()}-${month}-${day}`;
+}
+
+/** 这条任务是否完成于指定的本地日期（dayKey 用 localDateKey 生成）。 */
+export function completedOnDay(
+  task: Pick<Task, "completed" | "completedAt">,
+  dayKey: string,
+): boolean {
+  if (!task.completed || !task.completedAt) return false;
+  return localDateKey(new Date(task.completedAt)) === dayKey;
 }
 
 export interface ApplicationInfo {

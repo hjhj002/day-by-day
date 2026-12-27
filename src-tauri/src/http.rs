@@ -11,9 +11,10 @@ use uuid::Uuid;
 use crate::{
     domain::{
         AiChatRequest, AiChatResponse, AiStatus, ApplicationInfo, BoardSnapshot, CreateListRequest,
-        CreateTaskRequest, DeleteListRequest, DeleteTaskRequest, GetTaskNoteRequest,
-        OpenTaskResourceRequest, Priority, SaveTaskNoteRequest, SetStepCompletionRequest,
-        SetTaskCompletionRequest, StorageSettings, StorageUpdateResult, TaskNote,
+        CreateTaskRequest, DeleteListRequest, DeleteTaskRequest, GetTaskImageRequest,
+        GetTaskNoteRequest, OpenTaskResourceRequest, Priority, SaveTaskImageRequest,
+        SaveTaskImageResult, SaveTaskNoteRequest, SetStepCompletionRequest,
+        SetTaskCompletionRequest, StorageSettings, StorageUpdateResult, TaskImage, TaskNote,
         UpdateListRequest, UpdateStorageLocationRequest, UpdateTaskRequest, WhenKind,
     },
     error::AppError,
@@ -41,6 +42,8 @@ pub fn router(state: AppState) -> Router {
         .route("/api/steps/{step_id}/completion", patch(set_step_completed))
         .route("/api/tasks/{task_id}/note", get(get_task_note))
         .route("/api/tasks/{task_id}/note", put(save_task_note))
+        .route("/api/tasks/{task_id}/images", post(save_task_image))
+        .route("/api/tasks/{task_id}/images/{name}", get(get_task_image))
         .route("/api/settings/storage", get(get_storage_settings))
         .route("/api/settings/storage", put(update_storage_location))
         .route(
@@ -226,6 +229,44 @@ async fn save_task_note(
 #[derive(Debug, serde::Deserialize)]
 struct NoteBody {
     content: String,
+}
+
+async fn save_task_image(
+    AxumState(state): AxumState<AppState>,
+    Path(task_id): Path<Uuid>,
+    Json(body): Json<SaveImageBody>,
+) -> Result<Json<SaveTaskImageResult>, AppError> {
+    Ok(Json(
+        state
+            .service()
+            .await?
+            .save_task_image(SaveTaskImageRequest {
+                task_id,
+                mime: body.mime,
+                data_base64: body.data_base64,
+            })
+            .await?,
+    ))
+}
+
+#[derive(Debug, serde::Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct SaveImageBody {
+    mime: String,
+    data_base64: String,
+}
+
+async fn get_task_image(
+    AxumState(state): AxumState<AppState>,
+    Path((task_id, name)): Path<(Uuid, String)>,
+) -> Result<Json<TaskImage>, AppError> {
+    Ok(Json(
+        state
+            .service()
+            .await?
+            .get_task_image(GetTaskImageRequest { task_id, name })
+            .await?,
+    ))
 }
 
 async fn get_storage_settings(

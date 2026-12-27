@@ -1,6 +1,6 @@
 use std::collections::HashMap;
 
-use chrono::{NaiveTime, Timelike};
+use chrono::{DateTime, NaiveTime, Timelike, Utc};
 use sqlx::{FromRow, PgPool};
 use uuid::Uuid;
 
@@ -32,6 +32,7 @@ struct TaskRow {
     list_id: Uuid,
     schedule: String,
     completed: bool,
+    completed_at: Option<DateTime<Utc>>,
     priority: String,
     scheduled_time: Option<NaiveTime>,
     end_time: Option<NaiveTime>,
@@ -86,8 +87,8 @@ impl TodoRepository {
 
         let task_rows = sqlx::query_as::<_, TaskRow>(
             r#"
-            select id, title, note, list_id, schedule, completed, priority,
-                   scheduled_time, end_time
+            select id, title, note, list_id, schedule, completed, completed_at,
+                   priority, scheduled_time, end_time
             from tasks
             order by position, created_at
             "#,
@@ -160,6 +161,7 @@ impl TodoRepository {
                 list_id: row.list_id,
                 when_kind,
                 completed: row.completed,
+                completed_at: row.completed_at,
                 priority,
                 time,
                 end_time,
@@ -331,12 +333,19 @@ impl TodoRepository {
         task_id: Uuid,
         completed: bool,
     ) -> Result<(), AppError> {
-        let result =
-            sqlx::query("update tasks set completed = $2, updated_at = now() where id = $1")
-                .bind(task_id)
-                .bind(completed)
-                .execute(&self.pool)
-                .await?;
+        let result = sqlx::query(
+            r#"
+            update tasks
+            set completed = $2,
+                completed_at = case when $2 then now() else null end,
+                updated_at = now()
+            where id = $1
+            "#,
+        )
+        .bind(task_id)
+        .bind(completed)
+        .execute(&self.pool)
+        .await?;
         if result.rows_affected() == 0 {
             return Err(AppError::NotFound("没有找到这条任务".into()));
         }

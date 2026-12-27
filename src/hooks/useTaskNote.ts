@@ -9,9 +9,31 @@ export type NotePhase =
   | "saved"
   | "error";
 
+const ALLOWED_IMAGE_TYPES = new Set([
+  "image/png",
+  "image/jpeg",
+  "image/gif",
+  "image/webp",
+]);
+
+const MAX_IMAGE_BYTES = 15 * 1024 * 1024;
+
 function messageFrom(error: unknown) {
   if (error instanceof Error) return error.message;
   return "记录没有保存，请稍后再试";
+}
+
+function readFileAsBase64(file: File): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => {
+      const result = typeof reader.result === "string" ? reader.result : "";
+      const separator = result.indexOf(",");
+      resolve(separator >= 0 ? result.slice(separator + 1) : result);
+    };
+    reader.onerror = () => reject(new Error("无法读取这张图片"));
+    reader.readAsDataURL(file);
+  });
 }
 
 export function useTaskNote(taskId: string | null) {
@@ -21,6 +43,7 @@ export function useTaskNote(taskId: string | null) {
   const [exists, setExists] = useState(false);
   const [phase, setPhase] = useState<NotePhase>("idle");
   const [error, setError] = useState<string | null>(null);
+  const [imageError, setImageError] = useState<string | null>(null);
   const [reloadToken, setReloadToken] = useState(0);
   const activeTaskRef = useRef<string | null>(taskId);
 
@@ -115,6 +138,41 @@ export function useTaskNote(taskId: string | null) {
     setReloadToken((value) => value + 1);
   }, []);
 
+  /**
+   * 把一张图片保存到任务记录目录的 images 文件夹，
+   * 返回要插入 Markdown 的引用片段；失败时返回 null 并给出提示。
+   */
+  const attachImage = useCallback(async (file: File): Promise<string | null> => {
+    const taskToSave = activeTaskRef.current;
+    if (!taskToSave) {
+      setImageError("还没有打开任务记录");
+      return null;
+    }
+    if (!ALLOWED_IMAGE_TYPES.has(file.type)) {
+      setImageError("只支持 PNG、JPEG、GIF 或 WebP 图片");
+      return null;
+    }
+    if (file.size > MAX_IMAGE_BYTES) {
+      setImageError("图片不能超过 15 MB");
+      return null;
+    }
+    try {
+      const dataBase64 = await readFileAsBase64(file);
+      const { name } = await todoApi.saveTaskImage(
+        taskToSave,
+        dataBase64,
+        file.type,
+      );
+      setImageError(null);
+      return `![image](images/${name})`;
+    } catch (caught) {
+      setImageError(`图片没有保存：${messageFrom(caught)}`);
+      return null;
+    }
+  }, []);
+
+  const clearImageError = useCallback(() => setImageError(null), []);
+
   return {
     content,
     savedContent,
@@ -122,9 +180,12 @@ export function useTaskNote(taskId: string | null) {
     exists,
     phase,
     error,
+    imageError,
     dirty,
     updateContent,
     saveCurrent,
     reload,
+    attachImage,
+    clearImageError,
   };
 }

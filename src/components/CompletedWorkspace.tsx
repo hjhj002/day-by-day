@@ -9,6 +9,8 @@ import {
   Trash2,
 } from "lucide-react";
 import type { Task, TaskList } from "../domain/todo";
+import { completedOnDay } from "../domain/todo";
+import { useTodayKey } from "../hooks/useTodayKey";
 import { WeekPanel } from "./WeekPanel";
 
 interface CompletedWorkspaceProps {
@@ -29,6 +31,7 @@ function CompletedCard({
   list,
   pending,
   index,
+  completedToday,
   onOpen,
   onRestore,
   onEdit,
@@ -38,6 +41,7 @@ function CompletedCard({
   list: TaskList | undefined;
   pending: boolean;
   index: number;
+  completedToday: boolean;
   onOpen: () => void;
   onRestore: () => void;
   onEdit: () => void;
@@ -60,7 +64,7 @@ function CompletedCard({
             aria-hidden="true"
           />
           {list?.name ?? "未分类"}
-          <em>{task.when === "today" ? "今天收好" : "往期归档"}</em>
+          <em>{completedToday ? "今天收好" : "往期归档"}</em>
         </span>
         <strong>{task.title}</strong>
         {task.note ? <p>{task.note}</p> : <p className="quiet">没有留下说明，但完成本身已经算数。</p>}
@@ -112,8 +116,9 @@ export function CompletedWorkspace({
   onEditTask,
   onDeleteTask,
 }: CompletedWorkspaceProps) {
-  const today = tasks.filter((task) => task.when === "today");
-  const archive = tasks.filter((task) => task.when !== "today");
+  const todayKey = useTodayKey();
+  const today = tasks.filter((task) => completedOnDay(task, todayKey));
+  const archive = tasks.filter((task) => !completedOnDay(task, todayKey));
   const totalCompleted = allTasks.filter((task) => task.completed).length;
   const listCounts = lists
     .map((list) => ({
@@ -172,6 +177,7 @@ export function CompletedWorkspace({
                         list={lists.find((list) => list.id === task.listId)}
                         pending={pending.has(`task:${task.id}`)}
                         index={index}
+                        completedToday
                         onOpen={() => onOpenTask(task.id)}
                         onRestore={() => onRestoreTask(task)}
                         onEdit={() => onEditTask(task)}
@@ -195,6 +201,7 @@ export function CompletedWorkspace({
                         list={lists.find((list) => list.id === task.listId)}
                         pending={pending.has(`task:${task.id}`)}
                         index={index + today.length}
+                        completedToday={false}
                         onOpen={() => onOpenTask(task.id)}
                         onRestore={() => onRestoreTask(task)}
                         onEdit={() => onEditTask(task)}

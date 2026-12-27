@@ -31,9 +31,11 @@ import type {
   View,
   When,
 } from "../domain/todo";
+import { completedOnDay } from "../domain/todo";
 import { useDanmaku } from "../hooks/useDanmaku";
 import { useTodoBoard } from "../hooks/useTodoBoard";
 import { useDueReminders } from "../hooks/useDueReminders";
+import { useTodayKey } from "../hooks/useTodayKey";
 import { todoApi } from "../services/todoApi";
 
 export function TodoWorkspacePage() {
@@ -79,6 +81,7 @@ export function TodoWorkspacePage() {
   const [danmakuOpen, setDanmakuOpen] = useState(false);
   const searchRef = useRef<HTMLInputElement>(null);
   const composerInputRef = useRef<HTMLInputElement>(null);
+  const todayKey = useTodayKey();
 
   const { tasks, lists } = board;
   const editTask = editTaskId
@@ -137,9 +140,16 @@ export function TodoWorkspacePage() {
     return () => window.removeEventListener("keydown", handleShortcut);
   }, []);
 
+  // 今日清单 = 今天的任务中未完成的 + 今天刚完成的；
+  // 过去（昨天及更早）完成的任务不在这里显示，只留在“完成记录”里。
   const todayTasks = useMemo(
-    () => tasks.filter((task) => task.when === "today"),
-    [tasks],
+    () =>
+      tasks.filter(
+        (task) =>
+          task.when === "today" &&
+          (!task.completed || completedOnDay(task, todayKey)),
+      ),
+    [tasks, todayKey],
   );
   const completedToday = todayTasks.filter((task) => task.completed).length;
   const openCandidates = useMemo(
@@ -172,7 +182,7 @@ export function TodoWorkspacePage() {
 
   const baseViewTasks = useMemo(() => {
     if (view === "today") {
-      return tasks.filter((task) => task.when === "today");
+      return todayTasks;
     }
     if (view === "upcoming") {
       return tasks.filter(
@@ -188,7 +198,7 @@ export function TodoWorkspacePage() {
     }
     const listId = view.slice(5);
     return tasks.filter((task) => task.listId === listId);
-  }, [tasks, view]);
+  }, [tasks, view, todayTasks]);
 
   const searchedTasks = useMemo(() => {
     const normalized = query.trim().toLocaleLowerCase("zh-CN");

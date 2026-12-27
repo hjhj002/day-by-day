@@ -3,16 +3,17 @@ use std::{
     path::{Path, PathBuf},
 };
 
+use base64::{Engine as _, engine::general_purpose::STANDARD as BASE64};
 use chrono::{Local, NaiveTime, Timelike};
 use uuid::Uuid;
 
 use crate::{
     domain::{
         ApplicationInfo, BoardSnapshot, CreateListRequest, CreateTaskRequest, DeleteListRequest,
-        DeleteTaskRequest, GetTaskNoteRequest, OpenTaskResourceRequest, SaveTaskNoteRequest,
-        SetStepCompletionRequest, SetTaskCompletionRequest, StorageSettings, StorageUpdateResult,
-        Task, TaskNote, TaskPrompt, UpdateListRequest, UpdateStorageLocationRequest,
-        UpdateTaskRequest,
+        DeleteTaskRequest, GetTaskImageRequest, GetTaskNoteRequest, OpenTaskResourceRequest,
+        SaveTaskImageRequest, SaveTaskImageResult, SaveTaskNoteRequest, SetStepCompletionRequest,
+        SetTaskCompletionRequest, StorageSettings, StorageUpdateResult, Task, TaskImage, TaskNote,
+        TaskPrompt, UpdateListRequest, UpdateStorageLocationRequest, UpdateTaskRequest,
     },
     error::AppError,
     repository::{TaskNoteLocation, TodoRepository},
@@ -279,6 +280,76 @@ impl TodoService {
         })
     }
 
+    pub async fn save_task_image(
+        &self,
+        request: SaveTaskImageRequest,
+    ) -> Result<SaveTaskImageResult, AppError> {
+        let mime = request.mime.trim().to_ascii_lowercase();
+        let extension = match mime.as_str() {
+            "image/png" => "png",
+            "image/jpeg" => "jpg",
+            "image/gif" => "gif",
+            "image/webp" => "webp",
+            _ => {
+                return Err(AppError::Validation(
+                    "只支持 PNG、JPEG、GIF 或 WebP 图片".into(),
+                ));
+            }
+        };
+        if request.data_base64.len() > 24 * 1024 * 1024 {
+            return Err(AppError::Validation("图片不能超过 15 MB".into()));
+        }
+        let bytes = BASE64
+            .decode(request.data_base64.trim())
+            .map_err(|_| AppError::Validation("图片数据无法解析".into()))?;
+        if bytes.is_empty() || bytes.len() > 15 * 1024 * 1024 {
+            return Err(AppError::Validation("图片不能超过 15 MB".into()));
+        }
+
+        let vault_dir = self.vault_dir().await?;
+        let location = self
+            .repository
+            .task_note_location(request.task_id)
+            .await?
+            .ok_or_else(|| AppError::NotFound("没有找到这条任务".into()))?;
+        let folder = note_images_folder(&vault_dir, request.task_id, &location);
+        tokio::fs::create_dir_all(&folder)
+            .await
+            .map_err(|error| AppError::Storage(error.to_string()))?;
+
+        let stamp = Local::now().format("%Y%m%d-%H%M%S");
+        let suffix: String = Uuid::new_v4().simple().to_string().chars().take(6).collect();
+        let name = format!("image-{stamp}-{suffix}.{extension}");
+        tokio::fs::write(folder.join(&name), &bytes)
+            .await
+            .map_err(|error| AppError::Storage(error.to_string()))?;
+        Ok(SaveTaskImageResult { name })
+    }
+
+    pub async fn get_task_image(&self, request: GetTaskImageRequest) -> Result<TaskImage, AppError> {
+        validate_image_name(&request.name)?;
+        let mime = image_mime(&request.name)
+            .ok_or_else(|| AppError::Validation("不支持的图片格式".into()))?;
+        let vault_dir = self.vault_dir().await?;
+        let location = self
+            .repository
+            .task_note_location(request.task_id)
+            .await?
+            .ok_or_else(|| AppError::NotFound("没有找到这条任务".into()))?;
+        let path = note_images_folder(&vault_dir, request.task_id, &location).join(&request.name);
+        let bytes = tokio::fs::read(&path).await.map_err(|error| {
+            if error.kind() == std::io::ErrorKind::NotFound {
+                AppError::NotFound("图片不存在或已被清理".into())
+            } else {
+                AppError::Storage(error.to_string())
+            }
+        })?;
+        Ok(TaskImage {
+            mime: mime.to_string(),
+            data_base64: BASE64.encode(bytes),
+        })
+    }
+
     pub async fn get_storage_settings(&self) -> Result<StorageSettings, AppError> {
         let configured = self.repository.setting(VAULT_DIR_SETTING).await?;
         let vault_dir = configured
@@ -377,6 +448,18 @@ impl TodoService {
                     }
                     copied_destinations.push(destination.clone());
                 }
+                let source_images = note_images_folder(&old_dir, location.id, &location);
+                let destination_images = note_images_folder(&new_dir, location.id, &location);
+                if let Err(error) = copy_note_images(
+                    &source_images,
+                    &destination_images,
+                    &mut copied_destinations,
+                )
+                .await
+                {
+                    rollback_copies(&copied_destinations).await;
+                    return Err(error);
+                }
                 moved_files += 1;
                 migration.push(source);
             }
@@ -393,6 +476,7 @@ impl TodoService {
         for source in migration {
             if tokio::fs::remove_file(&source).await.is_ok() {
                 if let Some(task_folder) = source.parent() {
+                    let _ = tokio::fs::remove_dir_all(task_folder.join("images")).await;
                     let _ = tokio::fs::remove_dir(task_folder).await;
                     if let Some(list_folder) = task_folder.parent() {
                         let _ = tokio::fs::remove_dir(list_folder).await;
@@ -801,6 +885,35 @@ fn note_path(vault_dir: &Path, task_id: Uuid, location: &TaskNoteLocation) -> Pa
     note_task_folder(vault_dir, task_id, location).join("note.md")
 }
 
+fn note_images_folder(vault_dir: &Path, task_id: Uuid, location: &TaskNoteLocation) -> PathBuf {
+    note_task_folder(vault_dir, task_id, location).join("images")
+}
+
+fn image_mime(name: &str) -> Option<&'static str> {
+    match name.rsplit('.').next()?.to_ascii_lowercase().as_str() {
+        "png" => Some("image/png"),
+        "jpg" | "jpeg" => Some("image/jpeg"),
+        "gif" => Some("image/gif"),
+        "webp" => Some("image/webp"),
+        _ => None,
+    }
+}
+
+fn validate_image_name(name: &str) -> Result<(), AppError> {
+    let valid = !name.is_empty()
+        && name.len() <= 80
+        && name == name.trim()
+        && !name.starts_with('.')
+        && !name.contains("..")
+        && name
+            .chars()
+            .all(|character| character.is_ascii_alphanumeric() || matches!(character, '.' | '-' | '_'));
+    if !valid {
+        return Err(AppError::Validation("图片文件名无效".into()));
+    }
+    Ok(())
+}
+
 async fn rollback_copies(paths: &[PathBuf]) {
     for path in paths {
         let _ = tokio::fs::remove_file(path).await;
@@ -813,9 +926,73 @@ async fn rollback_copies(paths: &[PathBuf]) {
     }
 }
 
+/// 把任务记录里引用过的图片从旧位置复制到新位置；
+/// 目标已有同名但内容不同的文件时返回错误，由调用方回滚。
+async fn copy_note_images(
+    source_folder: &Path,
+    destination_folder: &Path,
+    copied_destinations: &mut Vec<PathBuf>,
+) -> Result<usize, AppError> {
+    if !tokio::fs::try_exists(source_folder)
+        .await
+        .map_err(|error| AppError::Storage(error.to_string()))?
+    {
+        return Ok(0);
+    }
+    let mut entries = tokio::fs::read_dir(source_folder)
+        .await
+        .map_err(|error| AppError::Storage(error.to_string()))?;
+    let mut copied = 0;
+    while let Some(entry) = entries
+        .next_entry()
+        .await
+        .map_err(|error| AppError::Storage(error.to_string()))?
+    {
+        if !entry
+            .file_type()
+            .await
+            .map_err(|error| AppError::Storage(error.to_string()))?
+            .is_file()
+        {
+            continue;
+        }
+        let destination = destination_folder.join(entry.file_name());
+        if tokio::fs::try_exists(&destination)
+            .await
+            .map_err(|error| AppError::Storage(error.to_string()))?
+        {
+            let source_bytes = tokio::fs::read(entry.path())
+                .await
+                .map_err(|error| AppError::Storage(error.to_string()))?;
+            let destination_bytes = tokio::fs::read(&destination)
+                .await
+                .map_err(|error| AppError::Storage(error.to_string()))?;
+            if source_bytes != destination_bytes {
+                return Err(AppError::Validation(format!(
+                    "目标位置已存在内容不同的图片：{}",
+                    destination.to_string_lossy()
+                )));
+            }
+            continue;
+        }
+        tokio::fs::create_dir_all(destination_folder)
+            .await
+            .map_err(|error| AppError::Storage(error.to_string()))?;
+        tokio::fs::copy(entry.path(), &destination)
+            .await
+            .map_err(|error| AppError::Storage(error.to_string()))?;
+        copied_destinations.push(destination);
+        copied += 1;
+    }
+    Ok(copied)
+}
+
 async fn cleanup_note_file(vault_dir: &Path, task_id: Uuid, location: &TaskNoteLocation) {
-    let path = note_path(vault_dir, task_id, location);
+    let folder = note_task_folder(vault_dir, task_id, location);
+    let path = folder.join("note.md");
     if tokio::fs::remove_file(&path).await.is_ok() {
+        // 连同记录里引用过的图片一起清理（只清理应用自己创建的 images 目录）。
+        let _ = tokio::fs::remove_dir_all(folder.join("images")).await;
         if let Some(task_folder) = path.parent() {
             let _ = tokio::fs::remove_dir(task_folder).await;
             if let Some(list_folder) = task_folder.parent() {

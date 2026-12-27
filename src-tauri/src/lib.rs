@@ -11,9 +11,9 @@ pub mod state;
 
 pub use commands::{
     ai_chat, ai_status, close_note_window, create_list, create_task, delete_list, delete_task,
-    get_board, get_storage_settings, get_task_note, list_applications, open_note_window,
-    open_task_resource, save_task_note, set_step_completed, set_task_completed, update_list,
-    update_storage_location, update_task,
+    get_board, get_storage_settings, get_task_image, get_task_note, list_applications,
+    open_note_window, open_task_resource, save_task_image, save_task_note, set_step_completed,
+    set_task_completed, update_list, update_storage_location, update_task,
 };
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
@@ -60,6 +60,8 @@ pub fn run() {
             set_step_completed,
             get_task_note,
             save_task_note,
+            save_task_image,
+            get_task_image,
             get_storage_settings,
             update_storage_location,
             delete_task,

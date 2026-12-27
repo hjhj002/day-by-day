@@ -3,10 +3,11 @@ use tauri::{AppHandle, State};
 use crate::{
     domain::{
         AiChatRequest, AiChatResponse, AiStatus, ApplicationInfo, BoardSnapshot, CreateListRequest,
-        CreateTaskRequest, DeleteListRequest, DeleteTaskRequest, GetTaskNoteRequest,
-        OpenTaskResourceRequest, SaveTaskNoteRequest, SetStepCompletionRequest,
-        SetTaskCompletionRequest, StorageSettings, StorageUpdateResult, TaskNote,
-        UpdateListRequest, UpdateStorageLocationRequest, UpdateTaskRequest,
+        CreateTaskRequest, DeleteListRequest, DeleteTaskRequest, GetTaskImageRequest,
+        GetTaskNoteRequest, OpenTaskResourceRequest, SaveTaskImageRequest, SaveTaskImageResult,
+        SaveTaskNoteRequest, SetStepCompletionRequest, SetTaskCompletionRequest, StorageSettings,
+        StorageUpdateResult, TaskImage, TaskNote, UpdateListRequest, UpdateStorageLocationRequest,
+        UpdateTaskRequest,
     },
     state::AppState,
 };
@@ -129,6 +130,30 @@ pub async fn save_task_note(
     let service = state.service().await.map_err(|error| error.to_string())?;
     service
         .save_task_note(input)
+        .await
+        .map_err(|error| error.to_string())
+}
+
+#[tauri::command]
+pub async fn save_task_image(
+    input: SaveTaskImageRequest,
+    state: State<'_, AppState>,
+) -> Result<SaveTaskImageResult, String> {
+    let service = state.service().await.map_err(|error| error.to_string())?;
+    service
+        .save_task_image(input)
+        .await
+        .map_err(|error| error.to_string())
+}
+
+#[tauri::command]
+pub async fn get_task_image(
+    input: GetTaskImageRequest,
+    state: State<'_, AppState>,
+) -> Result<TaskImage, String> {
+    let service = state.service().await.map_err(|error| error.to_string())?;
+    service
+        .get_task_image(input)
         .await
         .map_err(|error| error.to_string())
 }
